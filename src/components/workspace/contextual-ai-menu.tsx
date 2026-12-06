@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { Sparkles, Quote, Languages, WandSparkles } from "lucide-react";
 import { readLiterature } from "@/lib/research-context";
+import { formatInTextCitation, readCitationStyle, citationStyleLabel } from "@/lib/citations";
 import type { AcademicProject, ProjectDocument } from "@/lib/projects";
 
 type Props = {
@@ -88,14 +89,8 @@ export function ContextualAiMenu({ editor, project, document, projectId, selecte
   function insertCitation(sourceId: string) {
     const source = sources.find((item) => item.id === sourceId);
     if (!editor || !source) return;
-    const authors = source.authors.split(/[,;&]/).map((item) => item.trim()).filter(Boolean);
-    const surname = (value: string) => value.trim().split(/\s+/).slice(-1)[0];
-    const authorLabel = authors.length > 2
-      ? surname(authors[0]) + " et al."
-      : authors.length === 2
-        ? surname(authors[0]) + " & " + surname(authors[1])
-        : surname(authors[0] || "Penulis tidak diketahui");
-    const citation = "(" + authorLabel + ", " + (source.year || "n.d.") + ")";
+    const style = readCitationStyle(projectId);
+    const citation = formatInTextCitation(source, style, sources.findIndex((item) => item.id === source.id));
     editor.chain().focus().insertContent(citation).run();
   }
 
@@ -108,7 +103,7 @@ export function ContextualAiMenu({ editor, project, document, projectId, selecte
         <button type="button" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1 rounded-lg bg-[#1162AC] px-2.5 py-1.5 text-[10px] font-semibold text-white"><WandSparkles size={12} /> AI</button>
         <label className="ml-auto inline-flex items-center gap-1 text-[10px] text-slate-500"><Quote size={12} />
           <select aria-label="Sisipkan sitasi dari Literature Library" defaultValue="" onChange={(event) => { if (event.target.value) insertCitation(event.target.value); event.target.value = ""; }} className="max-w-[145px] rounded-lg border border-[#E1E8EF] bg-white px-2 py-1.5">
-            <option value="">Sitasi dari Library</option>
+            <option value="">Sitasi · {citationStyleLabel(readCitationStyle(projectId))}</option>
             {sources.map((source) => <option key={source.id} value={source.id}>{source.authors || "Penulis?"} ({source.year || "n.d."})</option>)}
           </select>
         </label>
