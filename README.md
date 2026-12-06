@@ -29,15 +29,16 @@ npm start
 - `src/app/workspace/projects/new/page.tsx` — pembuatan proyek dan pemilihan template.
 - `src/app/workspace/projects/[projectId]/page.tsx` — detail proyek dan struktur dokumen.
 - `src/lib/projects.ts` — model proyek, template, dan penyimpanan lokal.
+- `src/app/workspace/projects/[projectId]/documents/[documentId]/page.tsx` — Academic Writing Studio berbasis Tiptap.
 - `src/components/workspace/shell/workspace-shell.tsx` — App Shell responsif.
 
 ## Project Manager
 
-Tersedia tiga jalur awal:
+Tersedia tiga jalur resmi:
 
-1. Skripsi & Tesis
-2. Artikel Ilmiah
-3. Proposal Hibah
+1. Skripsi, Tesis & Disertasi
+2. Makalah & Jurnal Ilmiah
+3. Proposal Hibah Kompetitif
 
 Setiap jalur menghasilkan struktur dokumen awal yang berbeda. Metadata dan daftar proyek disimpan pada browser menggunakan localStorage dengan kunci `cumlaude.projects.v1`.
 
