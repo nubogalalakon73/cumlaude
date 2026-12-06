@@ -27,7 +27,8 @@ npm start
 - `src/app/workspace/page.tsx` — Academic Command Center.
 - `src/app/workspace/projects/page.tsx` — daftar proyek akademik.
 - `src/app/workspace/projects/new/page.tsx` — pembuatan proyek dan pemilihan template.
-- `src/app/workspace/projects/[projectId]/page.tsx` — detail proyek dan struktur dokumen.
+- `src/app/workspace/projects/[projectId]/page.tsx` — detail proyek dan pengelolaan hierarki dokumen.
+- `src/app/workspace/projects/[projectId]/documents/[documentId]/page.tsx` — Academic Writing Studio berbasis Tiptap.
 - `src/lib/projects.ts` — model proyek, template, dan penyimpanan lokal.
 - `src/app/workspace/projects/[projectId]/documents/[documentId]/page.tsx` — Academic Writing Studio berbasis Tiptap.
 - `src/components/workspace/shell/workspace-shell.tsx` — App Shell responsif.
@@ -40,7 +41,7 @@ Tersedia tiga jalur resmi:
 2. Makalah & Jurnal Ilmiah
 3. Proposal Hibah Kompetitif
 
-Setiap jalur menghasilkan struktur dokumen awal yang berbeda. Metadata dan daftar proyek disimpan pada browser menggunakan localStorage dengan kunci `cumlaude.projects.v1`.
+Setiap jalur menghasilkan struktur dokumen awal yang berbeda. Pengguna dapat menambah bagian dan subbagian, mengganti nama, mengurutkan bagian setingkat, menghapus bagian beserta turunannya, lalu membuka setiap bagian di Writing Studio. Metadata, struktur, dan isi dokumen disimpan pada browser menggunakan localStorage dengan kunci `cumlaude.projects.v1` dan `cumlaude.document.<projectId>.<documentId>`.
 
 **Batasan versi saat ini:** penyimpanan masih lokal pada browser/perangkat yang sama. Belum ada autentikasi, sinkronisasi lintas perangkat, database, editor isi dokumen, maupun integrasi AI pada modul Project Manager. Jangan memasukkan data penelitian sensitif sebelum backend dan kontrol akses tersedia.
 
@@ -62,6 +63,7 @@ Setiap jalur menghasilkan struktur dokumen awal yang berbeda. Metadata dan dafta
 - `/workspace/projects`
 - `/workspace/projects/new`
 - `/workspace/projects/[projectId]`
+- `/workspace/projects/[projectId]/documents/[documentId]`
 
 ## Deployment ke Vercel
 
