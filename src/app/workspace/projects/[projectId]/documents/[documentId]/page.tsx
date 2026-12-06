@@ -7,7 +7,7 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
-  ArrowLeft, Bold, BookOpen, Check, ChevronDown, Clock3, FileText, Heading1, Calculator,
+  ArrowLeft, Bold, BookOpen, Check, ChevronDown, Clock3, FileText, Heading1, Calculator, Download, Moon, Sun, Quote,
   Heading2, Italic, List, ListOrdered, MessageSquareText, PanelLeft, Quote,
   Redo2, Save, Sparkles, Undo2, History, RotateCcw, X, GitCompare
 } from "lucide-react";
@@ -17,6 +17,11 @@ import { GhostwriterPanel } from "@/components/workspace/ghostwriter-panel";
 import { ContextualAiMenu } from "@/components/workspace/contextual-ai-menu";
 import { FormulaDialog } from "@/components/workspace/formula-dialog";
 import { InlineMath, BlockMath } from "@/components/workspace/math-extension";
+import { AcademicCitation } from "@/components/workspace/citation-extension";
+import { readLiterature, type LiteratureSource } from "@/lib/research-context";
+import { citationStyleOptions, formatInTextCitation, readCitationStyle, writeCitationStyle, type CitationStyle } from "@/lib/citations";
+import { Document as WordDocument, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, PageBreak } from "docx";
+import { jsPDF } from "jspdf";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
 type StoredDocument = { content: Record<string, unknown>; updatedAt: string };
@@ -57,6 +62,11 @@ export default function AcademicDocumentEditorPage() {
   const [selectedText, setSelectedText] = useState("");
   const [selectedRange, setSelectedRange] = useState<{ from: number; to: number } | null>(null);
   const [formulaOpen, setFormulaOpen] = useState(false);
+  const [literature, setLiterature] = useState<LiteratureSource[]>([]);
+  const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa7");
+  const [citationSourceId, setCitationSourceId] = useState("");
+  const [darkMode, setDarkMode] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentKey = useMemo(() => storageKey(projectId, documentId), [projectId, documentId]);
 
@@ -255,6 +265,139 @@ export default function AcademicDocumentEditorPage() {
     setCopilotAnswer("");
   }
 
+
+  function citationLabel(sourceId: string, style: CitationStyle, orderedIds?: string[]) {
+    const source = literature.find((item) => item.id === sourceId);
+    if (!source) return "(sumber tidak ditemukan)";
+    const ids = orderedIds || (() => {
+      const found: string[] = [];
+      editor?.state.doc.descendants((node) => { if (node.type.name === "citation" && node.attrs.sourceId && !found.includes(node.attrs.sourceId)) found.push(node.attrs.sourceId); });
+      return found;
+    })();
+    const index = Math.max(0, ids.indexOf(sourceId));
+    return formatInTextCitation(source, style, index);
+  }
+
+  function changeCitationStyle(style: CitationStyle) {
+    setCitationStyle(style); writeCitationStyle(projectId, style);
+    if (!editor) return;
+    const ids: string[] = [];
+    editor.state.doc.descendants((node) => { if (node.type.name === "citation" && node.attrs.sourceId && !ids.includes(node.attrs.sourceId)) ids.push(node.attrs.sourceId); });
+    const tr = editor.state.tr;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "citation" && node.attrs.sourceId) {
+        const index = ids.indexOf(node.attrs.sourceId);
+        const source = literature.find((item) => item.id === node.attrs.sourceId);
+        if (source) tr.setNodeMarkup(pos, undefined, { ...node.attrs, label: formatInTextCitation(source, style, index) });
+      }
+    });
+    if (tr.docChanged) editor.view.dispatch(tr);
+  }
+
+  function insertCitation() {
+    if (!editor || !citationSourceId) return;
+    const ids: string[] = [];
+    editor.state.doc.descendants((node) => { if (node.type.name === "citation" && node.attrs.sourceId && !ids.includes(node.attrs.sourceId)) ids.push(node.attrs.sourceId); });
+    if (!ids.includes(citationSourceId)) ids.push(citationSourceId);
+    const source = literature.find((item) => item.id === citationSourceId);
+    if (!source) return;
+    const label = formatInTextCitation(source, citationStyle, ids.indexOf(citationSourceId));
+    editor.chain().focus().insertContent({ type: "citation", attrs: { sourceId: source.id, label } }).run();
+  }
+
+  function toggleDarkMode() {
+    setDarkMode((current) => {
+      const next = !current;
+      window.localStorage.setItem("cumlaude.dark-mode", String(next));
+      return next;
+    });
+  }
+
+  function documentBlocks(content: Record<string, unknown>): Array<{ text: string; type: string; level?: number }> {
+    const blocks: Array<{ text: string; type: string; level?: number }> = [];
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      const value = node as { type?: string; text?: string; attrs?: Record<string, unknown>; content?: unknown[] };
+      if (value.type === "paragraph" || value.type === "heading" || value.type === "blockquote" || value.type === "listItem") {
+        const text = (value.content || []).map((child) => {
+          if (!child || typeof child !== "object") return "";
+          const part = child as { text?: string; type?: string; attrs?: Record<string, unknown>; content?: unknown[] };
+          if (part.type === "citation") return String(part.attrs?.label || "");
+          if (part.type === "inlineMath" || part.type === "blockMath") return String(part.attrs?.latex || "");
+          return part.text || (part.content || []).map((nested) => {
+            const item = nested as { text?: string; attrs?: Record<string, unknown> };
+            return item.text || String(item.attrs?.label || "");
+          }).join("");
+        }).join("");
+        blocks.push({ text, type: value.type, level: Number(value.attrs?.level || 0) });
+      } else if (value.type === "text") {
+        blocks.push({ text: value.text || "", type: "paragraph" });
+      }
+      (value.content || []).forEach(walk);
+    };
+    walk(content);
+    return blocks;
+  }
+
+  function allExportSections() {
+    if (!project) return [];
+    return orderProjectDocuments(project.documents).map((item) => {
+      try {
+        const stored = JSON.parse(window.localStorage.getItem(storageKey(projectId, item.id)) || "null") as StoredDocument | null;
+        return { title: item.title, kind: item.kind, content: stored?.content ?? { type: "doc", content: [] } };
+      } catch { return { title: item.title, kind: item.kind, content: { type: "doc", content: [] } }; }
+    });
+  }
+
+  async function exportWord() {
+    if (!project) return;
+    const sections = allExportSections();
+    const paragraphs: Paragraph[] = [];
+    for (const section of sections) {
+      const isChapter = /^(BAB\s|CHAPTER\s)/i.test(section.title);
+      if (isChapter && paragraphs.length) paragraphs.push(new Paragraph({ children: [new PageBreak()] }));
+      paragraphs.push(new Paragraph({ text: section.title, heading: HeadingLevel.HEADING_1, spacing: { before: 240, after: 240 } }));
+      for (const block of documentBlocks(section.content)) {
+        if (!block.text.trim()) continue;
+        paragraphs.push(new Paragraph({
+          children: [new TextRun({ text: block.text, font: "Times New Roman", size: 24 })],
+          alignment: AlignmentType.JUSTIFIED,
+          spacing: { line: 360, after: 120 },
+          indent: section.kind === "bibliography" ? { left: 720, hanging: 360 } : undefined,
+          heading: block.type === "heading" ? (block.level === 1 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2) : undefined,
+        }));
+      }
+    }
+    const doc = new WordDocument({ sections: [{ properties: { page: { margin: { top: 2268, right: 1701, bottom: 1701, left: 2268 } } }, children: paragraphs.length ? paragraphs : [new Paragraph(project.title)] }] });
+    const blob = await Packer.toBlob(doc);
+    const url = URL.createObjectURL(blob); const link = window.document.createElement("a");
+    link.href = url; link.download = project.title.replace(/[^a-z0-9-_ ]/gi, "").trim().replace(/\s+/g, "-") + ".docx";
+    link.click(); URL.revokeObjectURL(url); setExportOpen(false);
+  }
+
+  function exportPdf() {
+    if (!project) return;
+    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    const sections = allExportSections();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const left = 40, right = 30, top = 40, bottom = 30, width = pdf.internal.pageSize.getWidth() - left - right;
+    let y = top;
+    const addText = (text: string, size: number, bold = false) => {
+      pdf.setFont("times", bold ? "bold" : "normal"); pdf.setFontSize(size);
+      const lines = pdf.splitTextToSize(text, width);
+      const lineHeight = size * 0.48;
+      if (y + lines.length * lineHeight > pageHeight - bottom) { pdf.addPage(); y = top; }
+      pdf.text(lines, left, y); y += lines.length * lineHeight + 3;
+    };
+    sections.forEach((section, index) => {
+      if (index > 0 && /^(BAB\s|CHAPTER\s)/i.test(section.title)) { pdf.addPage(); y = top; }
+      addText(section.title, 14, true);
+      documentBlocks(section.content).forEach((block) => { if (block.text.trim()) addText(block.text, 12); });
+    });
+    pdf.save(project.title.replace(/[^a-z0-9-_ ]/gi, "").trim().replace(/\s+/g, "-") + ".pdf");
+    setExportOpen(false);
+  }
+
   const saveLabel = saveState === "loading" ? "Memuat..." : saveState === "saving" ? "Menyimpan..." : saveState === "error" ? "Gagal menyimpan" : "Tersimpan";
   const selectedRevision = revisions.find((revision) => revision.id === selectedRevisionId) ?? null;
   const currentText = editor?.getText() ?? "";
@@ -297,7 +440,7 @@ export default function AcademicDocumentEditorPage() {
   const sections = orderProjectDocuments(project?.documents ?? []);
   const modeLabels = ["Kembangkan", "Diagnosis", "Perhalus", "Jelaskan", "Uji argumen"];
 
-  return <div className="fixed inset-0 z-40 flex flex-col bg-[#F3F6F9] text-[#172B3F] lg:left-[248px]">
+  return <div className={`fixed inset-0 z-40 flex flex-col lg:left-[248px] ${darkMode?"cumlaude-dark bg-[#0B1220] text-slate-100":"bg-[#F3F6F9] text-[#172B3F]"}`}>
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#E2E8EF] bg-white px-3 md:px-5">
       <div className="flex min-w-0 items-center gap-3">
         <Link href={`/workspace/projects/${projectId}`} aria-label="Kembali ke proyek" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><ArrowLeft size={17}/></Link>
@@ -306,7 +449,7 @@ export default function AcademicDocumentEditorPage() {
       <div className="flex shrink-0 items-center gap-2">
         <span className="hidden items-center gap-1.5 text-[10px] text-slate-400 sm:inline-flex" title={lastSavedAt ? `Terakhir disimpan ${new Date(lastSavedAt).toLocaleString("id-ID")}` : saveLabel}>{saveIcon}{saveLabel}{saveTimeLabel ? ` · ${saveTimeLabel}` : ""}</span>
         <button type="button" onClick={() => setHistoryOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-2.5 py-2 text-[10px] font-semibold text-slate-600 hover:border-[#B7CADD]"><History size={13}/> Riwayat <span className="rounded-full bg-[#F1F5F9] px-1.5 py-0.5 text-[9px]">{revisions.length}</span></button>
-        <button type="button" disabled className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-semibold text-slate-400" title="Ekspor akan tersedia pada tahap berikutnya">Ekspor <ChevronDown size={13}/></button>
+        <button type="button" onClick={toggleDarkMode} aria-label={darkMode?"Mode terang":"Mode gelap"} className="rounded-lg border border-[#DCE4EC] p-2 text-slate-500"><>{darkMode?<Sun size={14}/>:<Moon size={14}/>}</></button><div className="relative"><button type="button" onClick={()=>setExportOpen((value)=>!value)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-semibold text-slate-600"><Download size={13}/> Unduh <ChevronDown size={13}/></button>{exportOpen&&<div className="absolute right-0 top-full z-50 mt-2 w-40 rounded-xl border border-[#DCE4EC] bg-white p-1.5 text-slate-700 shadow-xl"><button type="button" onClick={exportWord} className="block w-full rounded-lg px-3 py-2 text-left text-[11px] hover:bg-slate-50">Unduh Word (.docx)</button><button type="button" onClick={exportPdf} className="block w-full rounded-lg px-3 py-2 text-left text-[11px] hover:bg-slate-50">Unduh PDF</button></div>}</div>
       </div>
     </header>
 
@@ -332,7 +475,7 @@ export default function AcademicDocumentEditorPage() {
             <ToolbarButton editor={editor} label="Bullet list" active={!!editor?.isActive("bulletList")} command={() => editor?.chain().focus().toggleBulletList().run()}><List size={16}/></ToolbarButton>
             <ToolbarButton editor={editor} label="Numbered list" active={!!editor?.isActive("orderedList")} command={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered size={16}/></ToolbarButton>
             <ToolbarButton editor={editor} label="Block quote" active={!!editor?.isActive("blockquote")} command={() => editor?.chain().focus().toggleBlockquote().run()}><Quote size={15}/></ToolbarButton>
-            <span className="mx-1 h-5 w-px bg-slate-200"/>
+            <span className="mx-1 h-5 w-px bg-slate-200"/><select aria-label="Gaya sitasi" value={citationStyle} onChange={(event)=>changeCitationStyle(event.target.value as CitationStyle)} className="h-8 max-w-[95px] rounded-lg border border-[#E2E8EF] bg-white px-2 text-[10px] text-slate-600">{citationStyleOptions.map((style)=><option key={style.value} value={style.value}>{style.label}</option>)}</select><select aria-label="Pilih sumber untuk sitasi" value={citationSourceId} onChange={(event)=>setCitationSourceId(event.target.value)} className="h-8 max-w-[145px] rounded-lg border border-[#E2E8EF] bg-white px-2 text-[10px] text-slate-600"><option value="">Pilih sumber…</option>{literature.map((source)=><option key={source.id} value={source.id}>{source.authors.split(";")[0]||source.title} · {source.year||"n.d."}</option>)}</select><button type="button" disabled={!citationSourceId} onClick={insertCitation} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[10px] font-medium text-slate-600 hover:bg-[#EAF2FA] disabled:opacity-40"><Quote size={13}/> Sitasi</button><span className="mx-1 h-5 w-px bg-slate-200"/>
             <button type="button" onClick={() => setFormulaOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-medium text-slate-600 hover:bg-[#EAF2FA] hover:text-[#1162AC]" title="Sisipkan rumus LaTeX"><Calculator size={14}/> Rumus</button>
           </div>
           {selectedText && project && document && <ContextualAiMenu editor={editor} project={project} document={document} projectId={projectId} selectedText={selectedText} selectedRange={selectedRange} />}
