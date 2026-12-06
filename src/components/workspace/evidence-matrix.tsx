@@ -86,7 +86,7 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
     return items;
   }, [counts.partial, coverage.topSourceShare, coverage.overlaps.length]);
   const gateReady = Boolean(gateSavedAt) && gateChecks.every(Boolean) && gateBlockers.length === 0 && gateWarnings.length === 0;
-  const gateStatus = gateReady ? "Siap Ditinjau" : gateBlockers.length || !gateChecks.every(Boolean) ? "Belum Siap" : "Perlu Revisi";
+  const gateStatus = gateReady ? "Siap Ditinjau" : gateBlockers.length || !gateChecks.every(Boolean) || !gateSavedAt ? "Belum Siap" : "Perlu Revisi";
   const gateFingerprint = `${claims.map((item) => `${item.id}:${item.status}:${item.fileName}:${item.pageNumber}:${item.claim}:${item.section}:${item.evidenceNote}`).join("|")}`;
 
   useEffect(() => {
