@@ -5,13 +5,14 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown, ArrowLeft, ArrowUp, FileText, FolderOpen, FolderPlus,
-  Pencil, Plus, Trash2, BookOpen, BookmarkCheck, ShieldCheck
+  Pencil, Plus, Trash2, BookOpen, BookmarkCheck, ShieldCheck, Copy
 } from "lucide-react";
 import {
   orderProjectDocuments, projectTypeLabel, readProjects, writeProjects,
   type AcademicProject, type ProjectDocument
 } from "@/lib/projects";
 import { readLiterature, writeLiterature, readResearchBrief, writeResearchBrief, sourceTypeLabel, type LiteratureSource, type ResearchBrief } from "@/lib/research-context";
+import { citationStyleOptions, formatReference, readCitationStyle, writeCitationStyle, type CitationStyle } from "@/lib/citations";
 
 export default function ProjectDetailPage() {
   const params = useParams<{ projectId: string }>();
@@ -30,12 +31,15 @@ export default function ProjectDetailPage() {
   const [openAlexLoading, setOpenAlexLoading] = useState(false);
   const [openAlexError, setOpenAlexError] = useState("");
   const [openAlexNotice, setOpenAlexNotice] = useState("");
+  const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa7");
+  const [citationNotice, setCitationNotice] = useState("");
 
 
   useEffect(() => {
     setProject(readProjects().find((item) => item.id === params.projectId) ?? null);
     setSources(readLiterature(params.projectId));
     setBrief(readResearchBrief(params.projectId));
+    setCitationStyle(readCitationStyle(params.projectId));
     setReady(true);
   }, [params.projectId]);
 
@@ -88,6 +92,22 @@ export default function ProjectDetailPage() {
     const next = [source, ...sources];
     writeLiterature(params.projectId, next); setSources(next);
     setOpenAlexNotice("Sumber ditambahkan. Periksa metadata dan isi Evidence Notes sebelum menggunakannya sebagai bukti.");
+  }
+
+  function changeCitationStyle(value: CitationStyle) {
+    setCitationStyle(value);
+    writeCitationStyle(params.projectId, value);
+  }
+
+  async function copyReference(source: LiteratureSource, index: number) {
+    const text = formatReference(source, citationStyle, index);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCitationNotice("Format referensi disalin.");
+    } catch {
+      setCitationNotice("Clipboard tidak tersedia pada browser ini.");
+    }
+    window.setTimeout(() => setCitationNotice(""), 2500);
   }
 
   function addSource(event: React.FormEvent<HTMLFormElement>) {
@@ -226,6 +246,14 @@ export default function ProjectDetailPage() {
       <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5 md:p-6">
         <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Literature Context</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Literature Library</h2><p className="mt-1 text-[11px] leading-5 text-slate-500">Sumber yang Anda masukkan sendiri. Status verifikasi adalah catatan manual, bukan validasi otomatis.</p></div><BookOpen size={19} className="text-[#819DBB]"/></div>
         <div className="mt-4 flex items-center justify-between"><span className="text-[10px] text-slate-500">{sources.length} sumber tersimpan · {sources.filter((source) => source.verification === "checked").length} ditandai diperiksa</span><button type="button" onClick={() => setShowSourceForm((value) => !value)} className="inline-flex items-center gap-1 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-semibold text-[#1162AC]"><Plus size={12}/> Tambah sumber</button></div>
+        <div className="mt-3 rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-3">
+          <label className="block text-[10px] font-semibold text-slate-700">Gaya sitasi proyek</label>
+          <select value={citationStyle} onChange={(event) => changeCitationStyle(event.target.value as CitationStyle)} className="mt-2 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]">
+            {citationStyleOptions.map((style) => <option key={style.value} value={style.value}>{style.label} · {style.detail}</option>)}
+          </select>
+          <p className="mt-1.5 text-[9px] leading-4 text-slate-400">Pilihan ini digunakan saat menyisipkan sitasi dan menyalin referensi. Harvard memiliki variasi antar institusi, sehingga format ini merupakan gaya generik yang perlu dicocokkan dengan pedoman kampus/jurnal.</p>
+          {citationNotice && <p role="status" className="mt-2 text-[9px] text-emerald-700">{citationNotice}</p>}
+        </div>
         <form onSubmit={searchOpenAlex} className="mt-3 rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-3">
           <label className="block text-[10px] font-semibold text-slate-700">Telusuri OpenAlex</label>
           <div className="mt-2 flex gap-2"><input value={openAlexQuery} onChange={(event) => setOpenAlexQuery(event.target.value)} placeholder="Kata kunci, judul, atau DOI..." className="min-w-0 flex-1 rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/><button type="submit" disabled={openAlexLoading || !openAlexQuery.trim()} className="rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50">{openAlexLoading ? "Mencari..." : "Cari"}</button></div>
@@ -251,6 +279,7 @@ export default function ProjectDetailPage() {
             {source.notes && <p className="mt-2 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{source.notes}</p>}
             {source.evidenceNotes && <div className="mt-2 rounded-lg bg-[#F7F9FC] p-2.5"><p className="text-[9px] font-semibold text-[#47749B]">Evidence Notes</p><p className="mt-1 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{source.evidenceNotes}</p></div>}
             <div className="mt-2 flex items-center justify-between"><span className="text-[9px] text-slate-400">{source.verification === "checked" ? "Ditandai sudah diperiksa" : "Belum diperiksa"}</span><button type="button" onClick={() => toggleSourceVerification(source.id)} className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#1162AC]">{source.verification === "checked" ? <ShieldCheck size={11}/> : <BookmarkCheck size={11}/>} {source.verification === "checked" ? "Batalkan tanda" : "Tandai diperiksa"}</button></div>
+            <div className="mt-2 rounded-lg bg-[#F8FAFC] p-2.5"><p className="text-[9px] font-semibold text-slate-500">{citationStyleOptions.find((item) => item.value === citationStyle)?.label} · Pratinjau referensi</p><p className="mt-1 text-[9px] leading-4 text-slate-600">{formatReference(source, citationStyle, sources.findIndex((item) => item.id === source.id))}</p><button type="button" onClick={() => copyReference(source, sources.findIndex((item) => item.id === source.id))} className="mt-2 inline-flex items-center gap-1 text-[9px] font-semibold text-[#1162AC]"><Copy size={10}/> Salin referensi</button></div>
           </article>)}
         </div>
       </div>
