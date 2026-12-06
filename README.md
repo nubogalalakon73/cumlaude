@@ -63,7 +63,17 @@ PDF Research Library now includes page-level evidence retrieval:
 - Tanya Pustaka answers only from retrieved evidence context and is instructed to cite [filename, PDF page].
 - Ghostwriter retrieves relevant PDF pages from the writing goal and includes filename/page context. If no matching pages are found, it is instructed to mark unsupported claims as [PERLU BUKTI].
 
+### Evidence Matrix & Claim Traceability (M4.1)
+
+- Penulis dapat mencatat klaim/pernyataan yang akan digunakan dalam naskah, bagian dokumen terkait, status dukungan bukti, dan catatan relevansi.
+- Setiap catatan dapat ditautkan ke satu halaman PDF yang muncul pada hasil Evidence Index, dengan nama file dan nomor halaman yang disimpan sebagai jejak sumber.
+- Status klaim dapat diperbarui menjadi Didukung, Bukti parsial, atau Belum didukung. Ringkasan jumlah status membantu melihat klaim yang masih membutuhkan bukti.
+- Data disimpan lokal pada browser dengan kunci `cumlaude.evidence-matrix.<projectId>.v1`.
+
 Limitations:
+- Matriks merupakan alat pencatatan dan audit manual oleh penulis, bukan penilaian otomatis atas validitas klaim. Status dukungan tidak boleh dianggap sebagai hasil verifikasi sistem.
+- Satu catatan klaim saat ini hanya mengikat satu halaman PDF. Klaim yang memerlukan beberapa sumber perlu dipecah menjadi beberapa catatan atau dicatat bertahap.
+- Perubahan isi PDF atau penghapusan sumber tidak otomatis memperbarui catatan matriks. Penulis perlu memeriksa ulang tautan sumber.
 - Retrieval is lexical term matching, not semantic/vector search. Query wording strongly affects results.
 - Scanned/image-only pages are detected during PDF import but OCR is not yet implemented.
 - Page references are PDF page indices from extraction, which may differ from printed page numbers inside the document.
