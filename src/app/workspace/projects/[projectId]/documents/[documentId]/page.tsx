@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
 import { readLiterature, readResearchBrief } from "@/lib/research-context";
+import { ContextualAiMenu } from "@/components/workspace/contextual-ai-menu";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
 type StoredDocument = { content: Record<string, unknown>; updatedAt: string };
@@ -50,6 +51,8 @@ export default function AcademicDocumentEditorPage() {
   const [copilotAnswer, setCopilotAnswer] = useState("");
   const [copilotError, setCopilotError] = useState("");
   const [copilotLoading, setCopilotLoading] = useState(false);
+  const [selectedText, setSelectedText] = useState("");
+  const [selectedRange, setSelectedRange] = useState<{ from: number; to: number } | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentKey = useMemo(() => storageKey(projectId, documentId), [projectId, documentId]);
 
@@ -66,6 +69,16 @@ export default function AcademicDocumentEditorPage() {
         spellcheck: "true",
         "aria-label": "Area penulisan dokumen akademik",
       },
+    },
+    onSelectionUpdate: ({ editor: activeEditor }) => {
+      const { from, to } = activeEditor.state.selection;
+      if (from !== to) {
+        setSelectedText(activeEditor.state.doc.textBetween(from, to, " ").trim());
+        setSelectedRange({ from, to });
+      } else {
+        setSelectedText("");
+        setSelectedRange(null);
+      }
     },
     onUpdate: ({ editor: activeEditor }) => {
       const text = activeEditor.getText();
@@ -314,6 +327,7 @@ export default function AcademicDocumentEditorPage() {
             <ToolbarButton editor={editor} label="Numbered list" active={!!editor?.isActive("orderedList")} command={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered size={16}/></ToolbarButton>
             <ToolbarButton editor={editor} label="Block quote" active={!!editor?.isActive("blockquote")} command={() => editor?.chain().focus().toggleBlockquote().run()}><Quote size={15}/></ToolbarButton>
           </div>
+          {selectedText && project && document && <ContextualAiMenu editor={editor} project={project} document={document} projectId={projectId} selectedText={selectedText} selectedRange={selectedRange} />}
           <section className="min-h-[760px] border border-[#E3E8EE] bg-white px-6 py-10 shadow-[0_12px_35px_-28px_rgba(15,40,65,.35)] md:px-16 md:py-14">
             <div className="mx-auto max-w-[650px]"><EditorContent editor={editor}/></div>
           </section>
