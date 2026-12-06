@@ -1,72 +1,58 @@
 [
   {
     "path": "/",
-    "source": "index.html",
     "label": "Landing Page"
   },
   {
     "path": "/fitur/autocomplete",
-    "source": "autocomplete.html",
     "label": "Ghost-Text Autocomplete"
   },
   {
     "path": "/solusi/skripsi-tesis",
-    "source": "thesis-writing-assistant.html",
     "label": "Skripsi & Tesis"
   },
   {
     "path": "/solusi/peneliti",
-    "source": "for-researchers.html",
     "label": "Peneliti & Dosen"
   },
   {
     "path": "/solusi/proposal-hibah",
-    "source": "grant-writing.html",
     "label": "Proposal Riset & Hibah"
   },
   {
     "path": "/solusi/abstrak-konferensi",
-    "source": "conference-abstract-writer.html",
     "label": "Abstrak & Prosiding"
   },
   {
     "path": "/solusi/penulisan-medis",
-    "source": "medical-writers.html",
     "label": "Penulisan Ilmiah & Kesehatan"
   },
   {
     "path": "/publikasi",
-    "source": "published-papers.html",
     "label": "Galeri Karya Ilmiah"
   },
   {
     "path": "/institusi",
-    "source": "teams.html",
     "label": "Kampus & Tim Riset"
   },
   {
     "path": "/ekstensi",
-    "source": "web-clipper.html",
     "label": "Simpan Referensi Web"
   },
   {
     "path": "/blog",
-    "source": "blog.html",
     "label": "Artikel & Panduan"
   },
   {
     "path": "/yang-baru",
-    "source": "changelog/",
     "label": "Catatan Pembaruan"
   },
   {
     "path": "/workspace",
-    "source": "existing route",
     "label": "Workspace Editor"
   },
   {
     "path": "/yang-baru/[slug]",
-    "source": "five changelog html pages",
     "label": "Detail pembaruan"
   }
 ]
