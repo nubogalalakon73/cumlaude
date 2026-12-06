@@ -210,7 +210,9 @@ export default function AcademicDocumentEditorPage() {
             supervisor: project.supervisor,
           },
           document: { title: document.title, content: editor.getText() },
-          literatureContext,\n          researchBrief: readResearchBrief(projectId),\n          literatureSources: readLiterature(projectId).map(({ title, authors, year, doi, sourceType, notes, evidenceNotes, verification }) => ({ title, authors, year, doi, sourceType, notes, evidenceNotes, verification })),
+          literatureContext,
+          researchBrief: readResearchBrief(projectId),
+          literatureSources: readLiterature(projectId).map(({ title, authors, year, doi, sourceType, notes, evidenceNotes, verification }) => ({ title, authors, year, doi, sourceType, notes, evidenceNotes, verification })),
         }),
       });
       const result = await response.json() as { answer?: string; error?: string };
