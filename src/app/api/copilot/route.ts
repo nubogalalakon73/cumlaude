@@ -19,7 +19,7 @@ type ContextPayload = {
   instruction?: string;
 };
 
-const modeGuidance: Record<CopilotMode, string> = {
+const requestCounts = new Map<string, { count: number; resetAt: number }>();\n\nconst modeGuidance: Record<CopilotMode, string> = {
   Kembangkan: "Bantu mengembangkan gagasan yang sudah ada. Ajukan struktur, kemungkinan elaborasi, dan pertanyaan pengarah. Jangan mengarang data.",
   Diagnosis: "Diagnosis koherensi, kejelasan, konsistensi istilah, dan kecukupan argumentasi. Tunjukkan masalah beserta alasan dan prioritas perbaikannya.",
   Perhalus: "Perhalus kejelasan, alur, ketepatan diksi, dan keterbacaan akademik tanpa mengubah maksud atau menambahkan klaim baru.",
