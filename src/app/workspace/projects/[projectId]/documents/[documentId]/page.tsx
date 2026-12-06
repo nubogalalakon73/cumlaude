@@ -11,7 +11,7 @@ import {
   Heading2, Italic, List, ListOrdered, MessageSquareText, PanelLeft, Quote,
   Redo2, Save, Sparkles, Undo2, History, RotateCcw, X, GitCompare
 } from "lucide-react";
-import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
+import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";\nimport { readLiterature, readResearchBrief } from "@/lib/research-context";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
 type StoredDocument = { content: Record<string, unknown>; updatedAt: string };
@@ -209,7 +209,7 @@ export default function AcademicDocumentEditorPage() {
             supervisor: project.supervisor,
           },
           document: { title: document.title, content: editor.getText() },
-          literatureContext,
+          literatureContext,\n          researchBrief: readResearchBrief(projectId),\n          literatureSources: readLiterature(projectId).map(({ title, authors, year, doi, sourceType, notes, evidenceNotes, verification }) => ({ title, authors, year, doi, sourceType, notes, evidenceNotes, verification })),
         }),
       });
       const result = await response.json() as { answer?: string; error?: string };
