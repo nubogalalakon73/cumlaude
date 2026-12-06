@@ -78,8 +78,7 @@ export async function POST(request: Request) {
     "",
     "INSTRUKSI PENULIS",
     clean(body.instruction, 2000) || "Tidak ada instruksi tambahan."
-  ].join("
-");
+  ].join("\n");
 
   const instructions = [
     "Anda adalah Cumlaude AI, pendamping berpikir akademik yang kritis, jujur, dan membantu penulis mempertahankan kendali intelektual.",
