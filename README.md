@@ -62,7 +62,7 @@ Pembuatan proyek mendukung:
 
 Writing Studio menyediakan gaya sitasi APA 7, Harvard generik, Chicago author-date, dan IEEE. Sitasi yang disisipkan menggunakan node dengan identitas sumber sehingga label sitasi dapat diperbarui saat gaya berubah; penomoran IEEE dihitung dari urutan kemunculan pertama pada dokumen proyek. Daftar referensi IEEE diurutkan menurut kemunculan sitasi yang tersimpan pada dokumen.
 
-Tombol Unduh menghasilkan Word (.docx) dan PDF untuk seluruh bagian proyek. Word menggunakan Times New Roman 12 pt, spasi 1,5, rata kiri-kanan, margin kiri/atas 4 cm dan kanan/bawah 3 cm, halaman baru untuk judul BAB, serta hanging indent pada entri daftar pustaka. Mode gelap tersedia pada Writing Studio dan preferensinya disimpan pada browser.
+Tombol Unduh menghasilkan Word (.docx) dan PDF untuk seluruh bagian proyek. Word menggunakan Times New Roman 12 pt, spasi 1,5, rata kiri-kanan, margin kiri/atas 4 cm dan kanan/bawah 3 cm, halaman baru untuk judul BAB, serta hanging indent pada entri daftar pustaka. Mode gelap tersedia di Workspace dan Writing Studio; preferensinya disimpan pada browser serta disinkronkan antarkomponen.
 
 Catatan: format sitasi merupakan formatter dasar untuk metadata yang tersedia, bukan implementasi seluruh variasi pedoman kampus/jurnal. Referensi yang tidak lengkap perlu diperiksa. PDF ekspor adalah hasil render teks dan belum mempertahankan semua elemen visual kompleks, tabel, gambar, atau rumus sebagai layout setara Word.
 
