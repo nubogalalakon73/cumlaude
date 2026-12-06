@@ -8,7 +8,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
   ArrowLeft, Bold, BookOpen, Check, ChevronDown, Clock3, FileText, Heading1, Calculator, Download, Moon, Sun, Quote,
-  Heading2, Italic, List, ListOrdered, MessageSquareText, PanelLeft, Quote,
+  Heading2, Italic, List, ListOrdered, MessageSquareText, PanelLeft,
   Redo2, Save, Sparkles, Undo2, History, RotateCcw, X, GitCompare
 } from "lucide-react";
 import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
