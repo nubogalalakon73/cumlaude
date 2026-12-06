@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Activity, BookOpen, ChevronDown, CircleHelp, FileText, FolderKanban,
-  GraduationCap, LayoutDashboard, Library, Menu, Microscope, PanelLeftClose,
+  GraduationCap, LayoutDashboard, Library, Menu, Microscope, PanelLeftClose, Users,
   PanelLeftOpen, Plus, Quote, Search, Settings, Sparkles, X, Bell, UserRound, Moon, Sun
 } from "lucide-react";
 
 const primaryNav = [
   { href: "/workspace", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/workspace/projects", label: "My Projects", icon: FolderKanban },
+  { href: "/workspace/collaboration", label: "Collaboration", icon: Users },
   { href: "/workspace/documents", label: "My Documents", icon: FileText },
   { href: "/workspace/activity", label: "Recent Activity", icon: Activity },
 ];
