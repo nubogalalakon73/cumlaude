@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Check, CircleAlert, Plus, Trash2 } from "lucide-react";
+import { readEvidenceClaims, writeEvidenceClaims, type EvidenceClaim, type EvidenceClaimStatus } from "@/lib/evidence-matrix";
+import type { EvidenceHit } from "@/lib/pdf-library";
+
+const statusLabel: Record<EvidenceClaimStatus, string> = { supported: "Didukung", partial: "Bukti parsial", unsupported: "Belum didukung" };
+const statusStyle: Record<EvidenceClaimStatus, string> = {
+  supported: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  partial: "border-amber-200 bg-amber-50 text-amber-700",
+  unsupported: "border-rose-200 bg-rose-50 text-rose-700",
+};
+
+export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: EvidenceHit[] }) {
+  const [claims, setClaims] = useState<EvidenceClaim[]>([]);
+  const [claim, setClaim] = useState("");
+  const [section, setSection] = useState("");
+  const [status, setStatus] = useState<EvidenceClaimStatus>("unsupported");
+  const [selectedHit, setSelectedHit] = useState("");
+  const [note, setNote] = useState("");
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => { setClaims(readEvidenceClaims(projectId)); setReady(true); }, [projectId]);
+  useEffect(() => { if (ready) writeEvidenceClaims(projectId, claims); }, [claims, projectId, ready]);
+
+  const counts = useMemo(() => ({
+    supported: claims.filter((item) => item.status === "supported").length,
+    partial: claims.filter((item) => item.status === "partial").length,
+    unsupported: claims.filter((item) => item.status === "unsupported").length,
+  }), [claims]);
+
+  function addClaim(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!claim.trim()) return;
+    const hit = hits.find((item) => item.recordId + ":" + item.pageNumber === selectedHit);
+    const now = new Date().toISOString();
+    setClaims((current) => [{
+      id: crypto.randomUUID(), claim: claim.trim(), section: section.trim(), status,
+      sourceId: hit?.sourceId || "", fileName: hit?.fileName || "", pageNumber: hit?.pageNumber ?? null,
+      evidenceNote: note.trim(), createdAt: now, updatedAt: now,
+    }, ...current]);
+    setClaim(""); setSection(""); setStatus("unsupported"); setSelectedHit(""); setNote("");
+  }
+
+  function updateStatus(id: string, nextStatus: EvidenceClaimStatus) {
+    setClaims((current) => current.map((item) => item.id === id ? { ...item, status: nextStatus, updatedAt: new Date().toISOString() } : item));
+  }
+
+  return <section className="mt-7 rounded-2xl border border-[#DCE7F0] bg-white p-5 md:p-6">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Evidence Intelligence · M4.1</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Evidence Matrix · Claim Traceability</h2><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">Petakan klaim naskah ke sumber dan halaman PDF. Status bukti ditetapkan penulis, bukan diputuskan otomatis oleh AI.</p></div>
+      <div className="flex flex-wrap gap-1.5 text-[9px] font-semibold"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">{counts.supported} didukung</span><span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">{counts.partial} parsial</span><span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-700">{counts.unsupported} belum didukung</span></div>
+    </div>
+    <form onSubmit={addClaim} className="mt-4 grid gap-2 rounded-xl border border-[#E5EAF0] bg-[#FAFBFD] p-3">
+      <label className="text-[10px] font-semibold text-slate-600">Klaim atau pernyataan yang perlu ditopang bukti<textarea value={claim} onChange={(e)=>setClaim(e.target.value)} required rows={2} placeholder="Tuliskan satu klaim yang akan digunakan dalam naskah..." className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] leading-5 outline-none focus:border-[#1162AC]"/></label>
+      <div className="grid gap-2 sm:grid-cols-2"><label className="text-[10px] font-semibold text-slate-600">Bagian naskah<input value={section} onChange={(e)=>setSection(e.target.value)} placeholder="Contoh: BAB II · Tinjauan Pustaka" className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] outline-none focus:border-[#1162AC]"/></label><label className="text-[10px] font-semibold text-slate-600">Status bukti<select value={status} onChange={(e)=>setStatus(e.target.value as EvidenceClaimStatus)} className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px]"><option value="unsupported">Belum didukung</option><option value="partial">Bukti parsial</option><option value="supported">Didukung</option></select></label></div>
+      <label className="text-[10px] font-semibold text-slate-600">Tautkan halaman dari hasil Evidence Index<select value={selectedHit} onChange={(e)=>setSelectedHit(e.target.value)} className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px]"><option value="">Belum ada halaman dipilih</option>{hits.map((hit)=><option key={hit.recordId+":"+hit.pageNumber} value={hit.recordId+":"+hit.pageNumber}>{hit.fileName} · PDF hlm. {hit.pageNumber}</option>)}</select></label>
+      <label className="text-[10px] font-semibold text-slate-600">Catatan relevansi bukti<textarea value={note} onChange={(e)=>setNote(e.target.value)} rows={2} placeholder="Bagian mana dari halaman ini yang mendukung atau membatasi klaim?" className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] outline-none focus:border-[#1162AC]"/></label>
+      <div className="flex justify-end"><button type="submit" disabled={!claim.trim()} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1162AC] px-3.5 py-2.5 text-[10px] font-semibold text-white disabled:opacity-50"><Plus size={13}/>Catat klaim</button></div>
+    </form>
+    <div className="mt-4 space-y-2">{claims.length === 0 ? <p className="rounded-xl border border-dashed border-[#DCE4EC] px-4 py-6 text-center text-[10px] text-slate-400">Belum ada klaim yang dipetakan. Mulai dari klaim utama dalam naskah.</p> : claims.map((item) => <article key={item.id} className="rounded-xl border border-[#E5EAF0] p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="text-[11px] font-medium leading-5 text-slate-800">{item.claim}</p>{item.section&&<p className="mt-1 text-[9px] text-slate-400">{item.section}</p>}</div><button type="button" onClick={()=>setClaims((current)=>current.filter((entry)=>entry.id!==item.id))} aria-label="Hapus klaim" className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13}/></button></div>
+      <div className="mt-2 flex flex-wrap items-center gap-2"><span className={`rounded-full border px-2 py-1 text-[9px] font-semibold ${statusStyle[item.status]}`}>{item.status === "supported" ? <Check size={10} className="mr-1 inline"/> : <CircleAlert size={10} className="mr-1 inline"/>}{statusLabel[item.status]}</span><select aria-label="Ubah status bukti" value={item.status} onChange={(e)=>updateStatus(item.id,e.target.value as EvidenceClaimStatus)} className="rounded-md border border-slate-200 px-2 py-1 text-[9px] text-slate-600"><option value="unsupported">Belum didukung</option><option value="partial">Bukti parsial</option><option value="supported">Didukung</option></select>{item.fileName&&<span className="text-[9px] text-[#47749B]">{item.fileName} · PDF hlm. {item.pageNumber}</span>}</div>
+      {item.evidenceNote&&<p className="mt-2 whitespace-pre-wrap text-[10px] leading-5 text-slate-500">Catatan: {item.evidenceNote}</p>}
+      {!item.fileName&&<p className="mt-2 text-[9px] text-rose-600">Belum ditautkan ke halaman PDF.</p>}
+    </article>)}</div>
+    <p className="mt-3 text-[9px] leading-4 text-slate-400">Matriks tersimpan pada browser ini. Satu klaim dapat membutuhkan beberapa sumber; untuk saat ini setiap catatan mengikat satu halaman PDF. Periksa isi halaman asli sebelum menetapkan status “Didukung”.</p>
+  </section>;
+}
