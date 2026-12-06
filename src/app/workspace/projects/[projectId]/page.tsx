@@ -14,6 +14,7 @@ import {
 import { readLiterature, writeLiterature, readResearchBrief, writeResearchBrief, sourceTypeLabel, type LiteratureSource, type ResearchBrief } from "@/lib/research-context";
 import { citationStyleOptions, formatReference, readCitationStyle, writeCitationStyle, type CitationStyle } from "@/lib/citations";
 import { savePdfRecord, readPdfRecord, deletePdfRecord, type ExtractedPdfPage } from "@/lib/pdf-library";
+import { parseRis, parseBibTeX } from "@/lib/citation-import";
 
 export default function ProjectDetailPage() {
   const params = useParams<{ projectId: string }>();
@@ -38,6 +39,9 @@ export default function ProjectDetailPage() {
   const [pdfImporting, setPdfImporting] = useState(false);
   const [pdfError, setPdfError] = useState("");
   const [pdfNotice, setPdfNotice] = useState("");
+  const [citationFile, setCitationFile] = useState<File | null>(null);
+  const [citationImportNotice, setCitationImportNotice] = useState("");
+  const [citationImportError, setCitationImportError] = useState("");
 
 
   useEffect(() => {
@@ -99,6 +103,39 @@ export default function ProjectDetailPage() {
     setOpenAlexNotice("Sumber ditambahkan. Periksa metadata dan isi Evidence Notes sebelum menggunakannya sebagai bukti.");
   }
 
+
+
+  async function importCitationFile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!citationFile) return;
+    setCitationImportError(""); setCitationImportNotice("");
+    try {
+      if (citationFile.size > 5 * 1024 * 1024) throw new Error("File referensi maksimal 5 MB.");
+      const content = await citationFile.text();
+      const extension = citationFile.name.toLowerCase().split(".").pop();
+      const imported = extension === "ris" ? parseRis(content) : extension === "bib" || extension === "bibtex" ? parseBibTeX(content) : [];
+      if (!imported.length) throw new Error("Tidak ditemukan rekaman bibliografi yang dapat diimpor.");
+      const now = new Date().toISOString();
+      const existing = new Set(sources.map((source) => source.doi.toLowerCase()).filter(Boolean));
+      const existingTitles = new Set(sources.map((source) => source.title.toLowerCase()));
+      const additions = imported.filter((item) => {
+        const doi = item.doi.toLowerCase();
+        const title = item.title.toLowerCase();
+        return !(doi && existing.has(doi)) && !existingTitles.has(title);
+      }).map((item) => ({
+        ...item, id: crypto.randomUUID(), verification: "unverified" as const,
+        evidenceNotes: "", createdAt: now, updatedAt: now,
+      }));
+      const next = [...additions, ...sources];
+      writeLiterature(params.projectId, next); setSources(next);
+      setCitationImportNotice(additions.length + " referensi ditambahkan. " + (imported.length - additions.length) + " duplikat dilewati. Periksa kembali metadata setiap sumber.");
+      setCitationFile(null);
+      const input = document.getElementById("cumlaude-citation-upload") as HTMLInputElement | null;
+      if (input) input.value = "";
+    } catch (error) {
+      setCitationImportError(error instanceof Error ? error.message : "File referensi gagal diimpor.");
+    }
+  }
 
   async function importPdf(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -318,6 +355,14 @@ export default function ProjectDetailPage() {
           <p className="mt-1.5 text-[9px] leading-4 text-slate-400">Pilihan ini digunakan saat menyisipkan sitasi dan menyalin referensi. Harvard memiliki variasi antar institusi, sehingga format ini merupakan gaya generik yang perlu dicocokkan dengan pedoman kampus/jurnal.</p>
           {citationNotice && <p role="status" className="mt-2 text-[9px] text-emerald-700">{citationNotice}</p>}
         </div>
+        <form onSubmit={importCitationFile} className="mt-3 rounded-xl border border-[#DCE4EC] bg-white p-3">
+          <p className="text-[10px] font-semibold text-slate-700">Impor referensi Zotero / Mendeley</p>
+          <p className="mt-1 text-[9px] leading-4 text-slate-400">Ekspor koleksi dari Zotero atau Mendeley sebagai RIS atau BibTeX, lalu impor di sini.</p>
+          <input id="cumlaude-citation-upload" type="file" accept=".ris,.bib,.bibtex,application/x-research-info-systems,text/plain" onChange={(event) => { setCitationFile(event.target.files?.[0] || null); setCitationImportError(""); setCitationImportNotice(""); }} className="mt-2 block w-full text-[10px] text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-[#F1F3F6] file:px-3 file:py-2 file:text-[10px] file:font-semibold file:text-slate-600"/>
+          <button type="submit" disabled={!citationFile} className="mt-2 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-semibold text-[#1162AC] disabled:opacity-50">Impor RIS / BibTeX</button>
+          {citationImportError && <p role="alert" className="mt-2 text-[10px] text-rose-600">{citationImportError}</p>}
+          {citationImportNotice && <p role="status" className="mt-2 text-[10px] leading-4 text-[#47749B]">{citationImportNotice}</p>}
+        </form>
         <form onSubmit={importPdf} className="mt-3 rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-3">
           <div className="flex items-start gap-2"><FileUp size={16} className="mt-0.5 text-[#1162AC]"/><div><p className="text-[10px] font-semibold text-slate-700">Impor PDF ke Research Library</p><p className="mt-1 text-[9px] leading-4 text-slate-400">PDF hingga 20 MB dan 300 halaman. Teks diekstrak per halaman untuk penelusuran bukti.</p></div></div>
           <input id="cumlaude-pdf-upload" type="file" accept="application/pdf,.pdf" onChange={(event) => { setPdfFile(event.target.files?.[0] || null); setPdfError(""); setPdfNotice(""); }} className="mt-3 block w-full text-[10px] text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-[#EAF2FA] file:px-3 file:py-2 file:text-[10px] file:font-semibold file:text-[#1162AC]"/>
