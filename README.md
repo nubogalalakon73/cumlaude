@@ -52,6 +52,24 @@ Setiap jalur menghasilkan struktur dokumen awal yang berbeda. Pengguna dapat men
 
 **Batasan versi saat ini:** penyimpanan masih lokal pada browser/perangkat yang sama. Belum ada autentikasi, sinkronisasi lintas perangkat, atau database. AI Copilot dan Ghostwriter menggunakan endpoint server `/api/copilot` dan OpenAI Responses API. Ghostwriter menyusun draf berdasarkan Research Brief, Literature Library, Evidence Notes, dan bagian aktif; hasilnya harus ditinjau dan dimasukkan secara eksplisit oleh penulis. Konfigurasikan `OPENAI_API_KEY`, `OPENAI_MODEL`, serta `OPENALEX_API_KEY` pada environment server, bukan pada variabel `NEXT_PUBLIC_*`. OpenAlex digunakan untuk penelusuran karya ilmiah dan lookup DOI. Hasil OpenAlex merupakan metadata indeks, bukan penilaian mutu atau jaminan bahwa isi artikel telah dibaca. Salin `.env.example` sebagai acuan. Endpoint memiliki pembatasan permintaan dasar, tetapi belum menggantikan autentikasi pengguna dan rate limiting terkelola. Jangan aktifkan kunci API pada deployment publik sebelum lapisan autentikasi, pembatasan biaya, dan kebijakan privasi siap. Konteks proyek, Research Brief, metadata Literature Library, Evidence Notes, isi bagian aktif, dan isi dokumen daftar pustaka lokal dikirim ke penyedia model saat Copilot dijalankan. Status sumber "diperiksa" merupakan penandaan manual oleh penulis, bukan verifikasi DOI atau validasi eksternal oleh sistem. Jangan kirim data penelitian sensitif atau data pribadi sebelum kontrol akses dan kebijakan pengelolaan data ditetapkan.
 
+## Evidence Intelligence
+
+PDF Research Library now includes page-level evidence retrieval:
+- Extracted text remains stored per PDF page in browser IndexedDB.
+- `listPdfRecords` reads PDF records scoped to the current project.
+- `searchPdfEvidence` ranks pages by literal term matches and returns filename, source ID, PDF page number, excerpt text, and a simple match score.
+- `formatEvidenceContext` packages selected page excerpts with their source/page trace for AI requests.
+- Project workspace exposes Evidence Index search, page excerpt preview, and a Tanya Pustaka action.
+- Tanya Pustaka answers only from retrieved evidence context and is instructed to cite [filename, PDF page].
+- Ghostwriter retrieves relevant PDF pages from the writing goal and includes filename/page context. If no matching pages are found, it is instructed to mark unsupported claims as [PERLU BUKTI].
+
+Limitations:
+- Retrieval is lexical term matching, not semantic/vector search. Query wording strongly affects results.
+- Scanned/image-only pages are detected during PDF import but OCR is not yet implemented.
+- Page references are PDF page indices from extraction, which may differ from printed page numbers inside the document.
+- Browser-local IndexedDB/localStorage means records do not synchronize across devices or users.
+- AI answers and drafts still require author review against the original PDF.
+
 ## Academic Document Control
 
 Pembuatan proyek mendukung:
