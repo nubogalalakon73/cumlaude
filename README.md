@@ -1,6 +1,6 @@
 # Cumlaude AI
 
-Aplikasi Cumlaude AI dibangun menggunakan Next.js App Router, TypeScript, React, dan Tailwind CSS v4.
+Cumlaude AI adalah ruang kerja penulisan akademik berbasis Next.js App Router, TypeScript, React, dan Tailwind CSS v4.
 
 ## Menjalankan secara lokal
 
@@ -18,13 +18,30 @@ npm run build
 npm start
 ```
 
-## Struktur aplikasi
+## Arsitektur aplikasi
 
 - `src/app/layout.tsx` — root layout dan metadata.
 - `src/app/page.tsx` — landing page.
-- `src/app/[...slug]/page.tsx` — halaman fitur, solusi, publikasi, institusi, ekstensi, blog, dan changelog.
-- `src/app/workspace/page.tsx` — editor demonstrasi.
-- `src/components` — header dan footer bersama.
+- `src/app/[...slug]/page.tsx` — halaman pemasaran.
+- `src/app/workspace/layout.tsx` — layout khusus Workspace.
+- `src/app/workspace/page.tsx` — Academic Command Center.
+- `src/app/workspace/projects/page.tsx` — daftar proyek akademik.
+- `src/app/workspace/projects/new/page.tsx` — pembuatan proyek dan pemilihan template.
+- `src/app/workspace/projects/[projectId]/page.tsx` — detail proyek dan struktur dokumen.
+- `src/lib/projects.ts` — model proyek, template, dan penyimpanan lokal.
+- `src/components/workspace/shell/workspace-shell.tsx` — App Shell responsif.
+
+## Project Manager
+
+Tersedia tiga jalur awal:
+
+1. Skripsi & Tesis
+2. Artikel Ilmiah
+3. Proposal Hibah
+
+Setiap jalur menghasilkan struktur dokumen awal yang berbeda. Metadata dan daftar proyek disimpan pada browser menggunakan localStorage dengan kunci `cumlaude.projects.v1`.
+
+**Batasan versi saat ini:** penyimpanan masih lokal pada browser/perangkat yang sama. Belum ada autentikasi, sinkronisasi lintas perangkat, database, editor isi dokumen, maupun integrasi AI pada modul Project Manager. Jangan memasukkan data penelitian sensitif sebelum backend dan kontrol akses tersedia.
 
 ## Rute utama
 
@@ -39,21 +56,20 @@ npm start
 - `/institusi`
 - `/ekstensi`
 - `/blog`
-- `/yang-baru` dan `/yang-baru/[slug]`
+- `/yang-baru`
 - `/workspace`
+- `/workspace/projects`
+- `/workspace/projects/new`
+- `/workspace/projects/[projectId]`
 
 ## Deployment ke Vercel
 
-Import repository ini di Vercel. Gunakan pengaturan berikut:
+Import repository ini di Vercel dengan pengaturan:
 
 - Framework Preset: **Next.js**
-- Root Directory: **./** (root repository, jangan diarahkan ke `src`)
+- Root Directory: **./**
 - Build Command: `npm run build`
 - Install Command: `npm install`
-- Output Directory: biarkan default Next.js.
-
-## Catatan status produk
-
-Workspace yang tersedia saat ini adalah demonstrasi editor frontend. Autentikasi, penyimpanan dokumen, integrasi model AI, sistem sitasi, ekstensi browser, dan pembayaran belum dihubungkan ke backend.
+- Output Directory: default Next.js.
 
 Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyata. Masukkan data faktual hanya setelah diverifikasi dan memperoleh izin yang diperlukan.
