@@ -19,7 +19,12 @@ export default function ProjectDetailPage() {
   const [ready, setReady] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newParent, setNewParent] = useState<string | null>(null);
-  const [showAdd, setShowAdd] = useState(false);\n  const [sources, setSources] = useState<LiteratureSource[]>([]);\n  const [brief, setBrief] = useState<ResearchBrief>({ problem: "", objectives: "", questions: "", scope: "", approach: "", keywords: "", updatedAt: "" });\n  const [showSourceForm, setShowSourceForm] = useState(false);\n  const [sourceDraft, setSourceDraft] = useState({ title: "", authors: "", year: "", doi: "", url: "", sourceType: "journal" as LiteratureSource["sourceType"], notes: "", evidenceNotes: "" });\n  const [contextNotice, setContextNotice] = useState("");
+  const [showAdd, setShowAdd] = useState(false);
+  const [sources, setSources] = useState<LiteratureSource[]>([]);
+  const [brief, setBrief] = useState<ResearchBrief>({ problem: "", objectives: "", questions: "", scope: "", approach: "", keywords: "", updatedAt: "" });
+  const [showSourceForm, setShowSourceForm] = useState(false);
+  const [sourceDraft, setSourceDraft] = useState({ title: "", authors: "", year: "", doi: "", url: "", sourceType: "journal" as LiteratureSource["sourceType"], notes: "", evidenceNotes: "" });
+  const [contextNotice, setContextNotice] = useState("");
 
   useEffect(() => {
     setProject(readProjects().find((item) => item.id === params.projectId) ?? null);
