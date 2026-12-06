@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowUp, FileText, FolderOpen, FolderPlus,
+  ArrowDown, ArrowLeft, ArrowUp, FileText, FolderOpen, FolderPlus, FileUp, FileSearch,
   Pencil, Plus, Trash2, BookOpen, BookmarkCheck, ShieldCheck, Copy
 } from "lucide-react";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/lib/projects";
 import { readLiterature, writeLiterature, readResearchBrief, writeResearchBrief, sourceTypeLabel, type LiteratureSource, type ResearchBrief } from "@/lib/research-context";
 import { citationStyleOptions, formatReference, readCitationStyle, writeCitationStyle, type CitationStyle } from "@/lib/citations";
+import { savePdfRecord, readPdfRecord, deletePdfRecord, type ExtractedPdfPage } from "@/lib/pdf-library";
 
 export default function ProjectDetailPage() {
   const params = useParams<{ projectId: string }>();
@@ -33,6 +34,10 @@ export default function ProjectDetailPage() {
   const [openAlexNotice, setOpenAlexNotice] = useState("");
   const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa7");
   const [citationNotice, setCitationNotice] = useState("");
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfImporting, setPdfImporting] = useState(false);
+  const [pdfError, setPdfError] = useState("");
+  const [pdfNotice, setPdfNotice] = useState("");
 
 
   useEffect(() => {
@@ -94,6 +99,63 @@ export default function ProjectDetailPage() {
     setOpenAlexNotice("Sumber ditambahkan. Periksa metadata dan isi Evidence Notes sebelum menggunakannya sebagai bukti.");
   }
 
+
+  async function importPdf(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pdfFile || pdfImporting) return;
+    setPdfImporting(true); setPdfError(""); setPdfNotice("");
+    try {
+      const form = new FormData();
+      form.set("file", pdfFile);
+      const response = await fetch("/api/pdf/extract", { method: "POST", body: form });
+      const data = await response.json() as {
+        fileName: string; pageCount: number; pages: ExtractedPdfPage[];
+        totalCharacters: number; scannedPages: number[];
+        extractionStatus: "extracted" | "no_text"; ocrRequired: boolean; error?: string;
+      };
+      if (!response.ok) throw new Error(data.error || "Impor PDF gagal.");
+      const sourceId = crypto.randomUUID();
+      const recordId = crypto.randomUUID();
+      await savePdfRecord({
+        id: recordId, projectId: params.projectId, sourceId, fileName: pdfFile.name,
+        blob: pdfFile, pages: data.pages, pageCount: data.pageCount,
+        totalCharacters: data.totalCharacters, scannedPages: data.scannedPages,
+        createdAt: new Date().toISOString(),
+      });
+      const now = new Date().toISOString();
+      const source: LiteratureSource = {
+        id: sourceId, title: pdfFile.name.replace(/\.pdf$/i, ""), authors: "", year: "", doi: "",
+        url: "", sourceType: "journal", notes: "Diimpor dari PDF · " + data.pageCount + " halaman",
+        evidenceNotes: "", verification: "unverified", createdAt: now, updatedAt: now,
+        pdfRecordId: recordId, pdfFileName: pdfFile.name, pdfPageCount: data.pageCount,
+        pdfExtractionStatus: data.extractionStatus,
+      };
+      const next = [source, ...sources];
+      writeLiterature(params.projectId, next); setSources(next);
+      setPdfFile(null);
+      const input = document.getElementById("cumlaude-pdf-upload") as HTMLInputElement | null;
+      if (input) input.value = "";
+      setPdfNotice(data.ocrRequired
+        ? "PDF tersimpan. Sebagian halaman berupa pindai atau tidak memiliki teks; OCR diperlukan sebelum kontennya dapat ditelusuri."
+        : "PDF berhasil diimpor. Teks " + data.pageCount + " halaman tersimpan.");
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "PDF gagal diimpor.");
+    } finally { setPdfImporting(false); }
+  }
+
+  async function openImportedPdf(source: LiteratureSource) {
+    if (!source.pdfRecordId) return;
+    try {
+      const record = await readPdfRecord(source.pdfRecordId);
+      if (!record) throw new Error("PDF tidak ditemukan di penyimpanan browser ini.");
+      const url = URL.createObjectURL(record.blob);
+      window.open(url, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "PDF tidak dapat dibuka.");
+    }
+  }
+
   function changeCitationStyle(value: CitationStyle) {
     setCitationStyle(value);
     writeCitationStyle(params.projectId, value);
@@ -135,9 +197,11 @@ export default function ProjectDetailPage() {
     setShowSourceForm(false);
   }
 
-  function removeSource(sourceId: string) {
-    if (!window.confirm("Hapus sumber ini dari Literature Library?")) return;
-    const next = sources.filter((source) => source.id !== sourceId);
+  async function removeSource(sourceId: string) {
+    if (!window.confirm("Hapus sumber ini dari Literature Library? File PDF yang diimpor juga akan dihapus dari penyimpanan browser.")) return;
+    const source = sources.find((item) => item.id === sourceId);
+    if (source?.pdfRecordId) await deletePdfRecord(source.pdfRecordId);
+    const next = sources.filter((item) => item.id !== sourceId);
     writeLiterature(params.projectId, next);
     setSources(next);
   }
@@ -254,6 +318,13 @@ export default function ProjectDetailPage() {
           <p className="mt-1.5 text-[9px] leading-4 text-slate-400">Pilihan ini digunakan saat menyisipkan sitasi dan menyalin referensi. Harvard memiliki variasi antar institusi, sehingga format ini merupakan gaya generik yang perlu dicocokkan dengan pedoman kampus/jurnal.</p>
           {citationNotice && <p role="status" className="mt-2 text-[9px] text-emerald-700">{citationNotice}</p>}
         </div>
+        <form onSubmit={importPdf} className="mt-3 rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-3">
+          <div className="flex items-start gap-2"><FileUp size={16} className="mt-0.5 text-[#1162AC]"/><div><p className="text-[10px] font-semibold text-slate-700">Impor PDF ke Research Library</p><p className="mt-1 text-[9px] leading-4 text-slate-400">PDF hingga 20 MB dan 300 halaman. Teks diekstrak per halaman untuk penelusuran bukti.</p></div></div>
+          <input id="cumlaude-pdf-upload" type="file" accept="application/pdf,.pdf" onChange={(event) => { setPdfFile(event.target.files?.[0] || null); setPdfError(""); setPdfNotice(""); }} className="mt-3 block w-full text-[10px] text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-[#EAF2FA] file:px-3 file:py-2 file:text-[10px] file:font-semibold file:text-[#1162AC]"/>
+          <button type="submit" disabled={!pdfFile || pdfImporting} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><FileSearch size={12}/>{pdfImporting ? "Mengekstrak PDF..." : "Impor dan ekstrak teks"}</button>
+          {pdfError && <p role="alert" className="mt-2 text-[10px] text-rose-600">{pdfError}</p>}
+          {pdfNotice && <p role="status" className="mt-2 text-[10px] leading-4 text-[#47749B]">{pdfNotice}</p>}
+        </form>
         <form onSubmit={searchOpenAlex} className="mt-3 rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-3">
           <label className="block text-[10px] font-semibold text-slate-700">Telusuri OpenAlex</label>
           <div className="mt-2 flex gap-2"><input value={openAlexQuery} onChange={(event) => setOpenAlexQuery(event.target.value)} placeholder="Kata kunci, judul, atau DOI..." className="min-w-0 flex-1 rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/><button type="submit" disabled={openAlexLoading || !openAlexQuery.trim()} className="rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50">{openAlexLoading ? "Mencari..." : "Cari"}</button></div>
@@ -274,7 +345,8 @@ export default function ProjectDetailPage() {
         <div className="mt-3 max-h-[570px] space-y-2 overflow-y-auto">
           {sources.length === 0 && <div className="rounded-xl border border-dashed border-[#D5E0E9] p-6 text-center text-[10px] leading-5 text-slate-400">Belum ada sumber. Tambahkan referensi dan catatan bukti yang sudah Anda periksa.</div>}
           {sources.map((source) => <article key={source.id} className="rounded-xl border border-[#E5EAF0] p-3">
-            <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-[11px] font-semibold leading-5 text-slate-700">{source.title}</p><p className="mt-1 text-[9px] text-slate-400">{[source.authors,source.year,sourceTypeLabel(source.sourceType)].filter(Boolean).join(" · ")}</p></div><button type="button" onClick={() => removeSource(source.id)} aria-label="Hapus sumber" className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13}/></button></div>
+            <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-[11px] font-semibold leading-5 text-slate-700">{source.title}</p><p className="mt-1 text-[9px] text-slate-400">{[source.authors,source.year,sourceTypeLabel(source.sourceType)].filter(Boolean).join(" · ")}</p>
+              {source.pdfRecordId && <div className="mt-2 flex flex-wrap items-center gap-2"><span className="rounded-md bg-[#EAF2FA] px-2 py-1 text-[9px] font-semibold text-[#1162AC]">PDF · {source.pdfPageCount} halaman</span><button type="button" onClick={() => openImportedPdf(source)} className="text-[9px] font-semibold text-[#1162AC]">Buka PDF</button><span className="text-[9px] text-slate-400">{source.pdfExtractionStatus === "extracted" ? "Teks diekstrak" : "Tidak ada teks terbaca"}</span></div></div><button type="button" onClick={() => removeSource(source.id)} aria-label="Hapus sumber" className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13}/></button></div>
             {(source.doi || source.url) && <p className="mt-2 break-all text-[9px] text-[#47749B]">{source.doi ? `DOI: ${source.doi}` : source.url}</p>}
             {source.notes && <p className="mt-2 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{source.notes}</p>}
             {source.evidenceNotes && <div className="mt-2 rounded-lg bg-[#F7F9FC] p-2.5"><p className="text-[9px] font-semibold text-[#47749B]">Evidence Notes</p><p className="mt-1 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{source.evidenceNotes}</p></div>}
