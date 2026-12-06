@@ -33,6 +33,7 @@ npm start
 - `src/app/api/openalex/route.ts` — pencarian karya ilmiah dan lookup DOI melalui OpenAlex.
 - `src/app/api/pdf/extract/route.ts` — ekstraksi teks PDF per halaman dengan batas ukuran dan jumlah halaman.
 - `src/lib/pdf-library.ts` — penyimpanan file PDF asli dan teks hasil ekstraksi menggunakan IndexedDB browser.
+- `src/lib/citation-import.ts` — parser impor referensi RIS dan BibTeX dari ekspor Zotero/Mendeley.
 - `src/components/workspace/ghostwriter-panel.tsx` — Ghostwriter untuk menyusun draf akademik berbasis konteks riset.
 - `src/components/workspace/formula-dialog.tsx` — dialog penyisipan rumus LaTeX dengan preset dan pratinjau KaTeX.
 - `src/components/workspace/math-extension.tsx` — node rumus inline dan display yang tetap dapat diedit di editor.
