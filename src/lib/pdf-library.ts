@@ -101,8 +101,8 @@ export async function searchPdfEvidence(projectId: string, query: string, limit 
       const normalized = text.toLowerCase();
       let score = 0;
       for (const term of terms) {
-        const matches = normalized.match(new RegExp(term.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&"), "gu"));
-        if (matches) score += Math.min(matches.length, 5) * (term.length >= 7 ? 2 : 1);
+        const count = normalized.split(term).length - 1;
+        if (count > 0) score += Math.min(count, 5) * (term.length >= 7 ? 2 : 1);
       }
       if (score > 0) hits.push({ recordId: record.id, sourceId: record.sourceId, fileName: record.fileName, pageNumber: page.pageNumber, text, score });
     }
