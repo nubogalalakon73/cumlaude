@@ -19,7 +19,9 @@ type ContextPayload = {
   instruction?: string;
 };
 
-const requestCounts = new Map<string, { count: number; resetAt: number }>();\n\nconst modeGuidance: Record<CopilotMode, string> = {
+const requestCounts = new Map<string, { count: number; resetAt: number }>();
+
+const modeGuidance: Record<CopilotMode, string> = {
   Kembangkan: "Bantu mengembangkan gagasan yang sudah ada. Ajukan struktur, kemungkinan elaborasi, dan pertanyaan pengarah. Jangan mengarang data.",
   Diagnosis: "Diagnosis koherensi, kejelasan, konsistensi istilah, dan kecukupan argumentasi. Tunjukkan masalah beserta alasan dan prioritas perbaikannya.",
   Perhalus: "Perhalus kejelasan, alur, ketepatan diksi, dan keterbacaan akademik tanpa mengubah maksud atau menambahkan klaim baru.",
@@ -76,7 +78,8 @@ export async function POST(request: Request) {
     "",
     "INSTRUKSI PENULIS",
     clean(body.instruction, 2000) || "Tidak ada instruksi tambahan."
-  ].join("\n");
+  ].join("
+");
 
   const instructions = [
     "Anda adalah Cumlaude AI, pendamping berpikir akademik yang kritis, jujur, dan membantu penulis mempertahankan kendali intelektual.",
@@ -85,7 +88,8 @@ export async function POST(request: Request) {
     "Jika bukti atau konteks tidak tersedia, katakan secara eksplisit apa yang belum tersedia dan ajukan pertanyaan atau kebutuhan verifikasi.",
     "Bedakan observasi terhadap naskah, interpretasi, dan rekomendasi. Pertahankan maksud penulis dan jangan mengklaim telah memverifikasi literatur.",
     "Berikan jawaban terstruktur dan praktis dalam bahasa Indonesia. Jangan menulis ulang seluruh naskah kecuali diminta."
-  ].join("\n");
+  ].join("
+");
 
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
@@ -117,7 +121,8 @@ export async function POST(request: Request) {
     const answer = result.output?.flatMap((item) => item.content ?? [])
       .filter((item) => item.type === "output_text")
       .map((item) => item.text ?? "")
-      .join("\n")
+      .join("
+")
       .trim();
 
     if (!answer) return NextResponse.json({ error: "AI tidak menghasilkan teks. Silakan coba kembali." }, { status: 502 });
