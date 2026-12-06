@@ -12,6 +12,10 @@ type ContextPayload = {
     researchQuestion?: string;
     author?: string;
     supervisor?: string;
+    academicLevel?: string;
+    chapterCount?: string | number;
+    guidelineRaw?: string;
+    structureSource?: string;
   };
   document: { title?: string; content?: string };
   literatureContext?: string;
@@ -93,6 +97,11 @@ export async function POST(request: Request) {
     `Bidang: ${clean(project.field, 200) || "Tidak tersedia"}`,
     `Institusi: ${clean(project.institution, 200) || "Tidak tersedia"}`,
     `Pertanyaan penelitian: ${clean(project.researchQuestion, 1500) || "Belum diisi"}`,
+    `Jenjang: ${clean(project.academicLevel, 20) || "Tidak ditentukan"}`,
+    `Jumlah BAB: ${clean(String(project.chapterCount ?? ""), 20) || "Otomatis/tidak berlaku"}`,
+    `Sumber struktur: ${clean(project.structureSource, 40) || "template bawaan"}`,
+    "PEDOMAN STRUKTUR DOKUMEN (otoritas tertinggi; pertahankan urutan, nama bagian, dan penomoran persis; jangan menambah/menghapus BAB atau mengganti label):",
+    clean(project.guidelineRaw, 12000) || "Tidak ada pedoman khusus. Ikuti struktur dokumen proyek yang diberikan.",
     `Masalah dan urgensi: ${clean(brief.problem, 2500) || "Belum diisi"}`,
     `Tujuan: ${clean(brief.objectives, 1500) || "Belum diisi"}`,
     `Pertanyaan penelitian terstruktur: ${clean(brief.questions, 2000) || "Belum diisi"}`,
@@ -120,6 +129,7 @@ export async function POST(request: Request) {
   const instructions = [
     "Anda adalah Cumlaude AI, pendamping berpikir akademik yang kritis, jujur, dan membantu penulis mempertahankan kendali intelektual.",
     modeGuidance[body.mode],
+    "Jika pedoman struktur dokumen disediakan, patuhi secara persis urutan, nama bagian, dan penomorannya. Jangan mengubah struktur atas inisiatif sendiri. Struktur pedoman mengalahkan template umum.",
     "Gunakan hanya informasi dan sumber yang benar-benar tersedia dalam konteks. Jangan menciptakan referensi, nama penulis, DOI, kutipan, angka, hasil penelitian, atau fakta. Metadata dan Evidence Notes berasal dari input penulis dan tidak otomatis berarti sumber telah diverifikasi.",
     "Jika bukti atau konteks tidak tersedia, katakan secara eksplisit apa yang belum tersedia dan ajukan pertanyaan atau kebutuhan verifikasi.",
     "Bedakan observasi terhadap naskah, interpretasi, dan rekomendasi. Pertahankan maksud penulis dan jangan mengklaim telah memverifikasi literatur.",
