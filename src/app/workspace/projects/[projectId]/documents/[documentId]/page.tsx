@@ -11,7 +11,7 @@ import {
   Heading2, Italic, List, ListOrdered, MessageSquareText, PanelLeft, Quote,
   Redo2, Save, Sparkles, Undo2
 } from "lucide-react";
-import { projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
+import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
 type StoredDocument = { content: Record<string, unknown>; updatedAt: string };
@@ -113,7 +113,7 @@ export default function AcademicDocumentEditorPage() {
     </div>;
   }
 
-  const sections = project?.documents ?? [];
+  const sections = orderProjectDocuments(project?.documents ?? []);
   const modeLabels = ["Kembangkan", "Diagnosis", "Perhalus", "Jelaskan", "Uji argumen"];
 
   return <div className="fixed inset-0 z-40 flex flex-col bg-[#F3F6F9] text-[#172B3F] lg:left-[248px]">
@@ -131,7 +131,7 @@ export default function AcademicDocumentEditorPage() {
     <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden xl:grid-cols-[220px_minmax(0,1fr)_290px]">
       <aside className="hidden min-h-0 overflow-y-auto border-r border-[#E2E8EF] bg-white xl:block">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4"><div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">Navigator</p><p className="mt-1 text-xs font-semibold text-slate-700">Struktur dokumen</p></div><PanelLeft size={15} className="text-slate-400"/></div>
-        <div className="p-2">{sections.map((item, index) => <Link key={item.id} href={`/workspace/projects/${projectId}/documents/${item.id}`} className={`mb-1 flex items-start gap-2 rounded-lg px-3 py-2.5 text-[11px] leading-5 transition ${item.id === documentId ? "bg-[#EAF2FA] font-semibold text-[#1162AC]" : "text-slate-500 hover:bg-slate-50"}`}><span className="mt-0.5 text-[9px] text-slate-300">{String(index + 1).padStart(2, "0")}</span><span>{item.title.replace(/^\d+ · /, "")}</span></Link>)}</div>
+        <div className="p-2">{sections.map((item, index) => <Link key={item.id} href={`/workspace/projects/${projectId}/documents/${item.id}`} style={{ marginLeft: item.parentId ? 12 : 0 }} className={`mb-1 flex items-start gap-2 rounded-lg px-3 py-2.5 text-[11px] leading-5 transition ${item.id === documentId ? "bg-[#EAF2FA] font-semibold text-[#1162AC]" : "text-slate-500 hover:bg-slate-50"}`}><span className="mt-0.5 text-[9px] text-slate-300">{String(index + 1).padStart(2, "0")}</span><span>{item.title.replace(/^\d+ · /, "")}</span></Link>)}</div>
         <div className="mx-3 mt-4 rounded-xl bg-[#F7F9FB] p-3"><p className="text-[10px] font-semibold text-slate-600">Jalur akademik</p><p className="mt-1 text-[10px] leading-5 text-slate-400">{project ? projectTypeLabel(project.type) : "Academic project"}</p></div>
       </aside>
 
