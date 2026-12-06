@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-type CopilotMode = "Kembangkan" | "Diagnosis" | "Perhalus" | "Jelaskan" | "Uji argumen" | "Parafrase" | "Perluas" | "Terjemahkan" | "Perbaiki ejaan & tata bahasa" | "Perbaiki tulisan" | "Perpanjang" | "Perpendek" | "Sederhanakan bahasa" | "Tambahkan ringkasan" | "Instruksi bebas" | "Ghostwriter" | "Tanya Pustaka";
+type CopilotMode = "Kembangkan" | "Diagnosis" | "Perhalus" | "Jelaskan" | "Uji argumen" | "Parafrase" | "Perluas" | "Terjemahkan" | "Perbaiki ejaan & tata bahasa" | "Perbaiki tulisan" | "Perpanjang" | "Perpendek" | "Sederhanakan bahasa" | "Tambahkan ringkasan" | "Instruksi bebas" | "Ghostwriter" | "Tanya Pustaka" | "Claim Audit";
 type ContextPayload = {
   project: {
     title?: string;
@@ -47,7 +47,8 @@ const modeGuidance: Record<CopilotMode, string> = {
   "Tambahkan ringkasan": "Buat ringkasan singkat dari teks terpilih tanpa memasukkan informasi baru.",
   "Instruksi bebas": "Ikuti instruksi khusus penulis terhadap teks terpilih. Jika instruksi tidak jelas, minta klarifikasi.",
   "Ghostwriter": "Bantu penulis menyusun draf akademik berdasarkan tujuan penulisan, Research Brief, Literature Library, Evidence Notes, kutipan bukti PDF per halaman, dan konteks bagian aktif. Susun sebagai draf yang dapat ditinjau, bukan naskah final. Setiap klaim berbasis PDF wajib menyebut nama file dan halaman yang tersedia dalam Evidence Context. Jangan membuat sitasi atau referensi. Jika bukti tidak cukup, gunakan penanda [PERLU BUKTI] atau jelaskan kekosongannya.",
-  "Tanya Pustaka": "Jawab pertanyaan penulis hanya berdasarkan Evidence Context dan metadata sumber yang diberikan. Setiap jawaban faktual dari PDF harus mencantumkan rujukan ringkas [Nama file, hlm. X]. Bedakan isi eksplisit sumber, sintesis lintas sumber, dan interpretasi. Jika bukti tidak ditemukan atau tidak cukup, katakan secara tegas. Jangan mengarang kutipan, halaman, data, DOI, atau referensi."
+  "Tanya Pustaka": "Jawab pertanyaan penulis hanya berdasarkan Evidence Context dan metadata sumber yang diberikan. Setiap jawaban faktual dari PDF harus mencantumkan rujukan ringkas [Nama file, hlm. X]. Bedakan isi eksplisit sumber, sintesis lintas sumber, dan interpretasi. Jika bukti tidak ditemukan atau tidak cukup, katakan secara tegas. Jangan mengarang kutipan, halaman, data, DOI, atau referensi.",
+  "Claim Audit": "Lakukan audit keterlacakan klaim akademik secara konservatif. Gunakan hanya daftar klaim dan PDF Evidence Context yang tersedia. Untuk setiap klaim, bedakan: didukung langsung, didukung sebagian, tidak ditemukan bukti, atau terdapat indikasi pertentangan. Kutip nama file dan halaman PDF hanya jika benar-benar tersedia dalam konteks. Jangan menganggap kecocokan kata sebagai bukti dukungan; periksa makna cuplikan, batasan, konteks, dan tingkat kepastian. Jelaskan alasan dan langkah verifikasi. Jika cuplikan tidak cukup, nyatakan tidak dapat dinilai. Jangan mengubah status yang dicatat penulis, jangan membuat skor numerik, dan jangan mengarang sumber, kutipan, atau halaman."
 };
 
 function clean(value: unknown, limit: number): string {
