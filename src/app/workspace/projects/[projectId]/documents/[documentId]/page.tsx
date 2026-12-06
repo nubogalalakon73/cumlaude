@@ -43,7 +43,7 @@ export default function AcademicDocumentEditorPage() {
   const [revisions, setRevisions] = useState<DocumentRevision[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [selectedRevisionId, setSelectedRevisionId] = useState<string | null>(null);
-  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);\n  const [copilotMode, setCopilotMode] = useState("Kembangkan");\n  const [copilotInstruction, setCopilotInstruction] = useState("");\n  const [copilotAnswer, setCopilotAnswer] = useState("");\n  const [copilotError, setCopilotError] = useState("");\n  const [copilotLoading, setCopilotLoading] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentKey = useMemo(() => storageKey(projectId, documentId), [projectId, documentId]);
 
@@ -168,6 +168,64 @@ export default function AcademicDocumentEditorPage() {
     };
   }, [editor, currentKey, projectId, documentId]);
 
+  async function runCopilot() {
+    if (!project || !document || !editor || copilotLoading) return;
+    setCopilotLoading(true);
+    setCopilotError("");
+    setCopilotAnswer("");
+    try {
+      const literatureDocuments = project.documents.filter((item) => item.kind === "bibliography");
+      const literatureContext = literatureDocuments.map((item) => {
+        try {
+          const stored = JSON.parse(window.localStorage.getItem(storageKey(projectId, item.id)) || "null") as StoredDocument | null;
+          const collectText = (node: unknown): string => {
+            if (!node || typeof node !== "object") return "";
+            const value = node as { text?: string; content?: unknown[] };
+            return [value.text ?? "", ...(value.content ?? []).map(collectText)].filter(Boolean).join(" ");
+          };
+          return stored ? `[${item.title}] ${collectText(stored.content)}` : "";
+        } catch { return ""; }
+      }).filter(Boolean).join("\\n\\n").slice(0, 5000);
+      const response = await fetch("/api/copilot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: copilotMode,
+          instruction: copilotInstruction,
+          project: {
+            title: project.title,
+            type: projectTypeLabel(project.type),
+            field: project.field,
+            institution: project.institution,
+            researchQuestion: project.researchQuestion,
+            author: project.author,
+            supervisor: project.supervisor,
+          },
+          document: { title: document.title, content: editor.getText() },
+          literatureContext,
+        }),
+      });
+      const result = await response.json() as { answer?: string; error?: string };
+      if (!response.ok) throw new Error(result.error || "Copilot belum dapat memproses permintaan.");
+      setCopilotAnswer(result.answer ?? "");
+    } catch (error) {
+      setCopilotError(error instanceof Error ? error.message : "Terjadi kesalahan saat menghubungi Copilot.");
+    } finally {
+      setCopilotLoading(false);
+    }
+  }
+
+  function insertCopilotDraft() {
+    if (!editor || !copilotAnswer.trim()) return;
+    const accepted = window.confirm("Tambahkan hasil Copilot di bagian akhir naskah? Isi yang sudah ada tidak akan diganti.");
+    if (!accepted) return;
+    editor.chain().focus().insertContentAt(editor.state.doc.content.size, [
+      { type: "paragraph" },
+      { type: "paragraph", content: [{ type: "text", text: copilotAnswer }] },
+    ]).run();
+    setCopilotAnswer("");
+  }
+
   const saveLabel = saveState === "loading" ? "Memuat..." : saveState === "saving" ? "Menyimpan..." : saveState === "error" ? "Gagal menyimpan" : "Tersimpan";
   const selectedRevision = revisions.find((revision) => revision.id === selectedRevisionId) ?? null;
   const currentText = editor?.getText() ?? "";
@@ -255,9 +313,27 @@ export default function AcademicDocumentEditorPage() {
 
       <aside className="hidden min-h-0 overflow-y-auto border-l border-[#E2E8EF] bg-white xl:block">
         <div className="border-b border-slate-100 px-5 py-4"><div className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-lg bg-[#EAF2FA] text-[#1162AC]"><Sparkles size={14}/></span><div><p className="text-xs font-semibold text-slate-700">AI Copilot</p><p className="text-[10px] text-slate-400">Pendamping berpikir akademik</p></div></div></div>
-        <div className="space-y-5 p-4">
-          <div><p className="mb-2 text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">Mode kerja</p><div className="grid grid-cols-2 gap-2">{modeLabels.map((label) => <div key={label} className="rounded-lg border border-[#E5EAF0] px-2.5 py-2 text-[10px] text-slate-500">{label}</div>)}</div></div>
-          <div className="rounded-xl border border-dashed border-[#D7E1EA] bg-[#F8FAFC] p-4"><MessageSquareText size={17} className="text-[#819DBB]"/><p className="mt-3 text-xs font-semibold text-slate-700">AI bekerja dengan konteks, bukan sekadar perintah.</p><p className="mt-2 text-[10px] leading-5 text-slate-500">Copilot akan membaca konteks proyek dan bagian naskah yang dipilih. Integrasi AI aktif pada tahap M3.4.</p></div>
+        <div className="space-y-4 p-4">
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">Mode kerja</p>
+            <div className="grid grid-cols-2 gap-2">{modeLabels.map((label) => <button key={label} type="button" onClick={() => setCopilotMode(label)} className={`rounded-lg border px-2.5 py-2 text-left text-[10px] transition ${copilotMode === label ? "border-[#A8C4DE] bg-[#EAF2FA] font-semibold text-[#1162AC]" : "border-[#E5EAF0] text-slate-500 hover:bg-slate-50"}`}>{label}</button>)}</div>
+          </div>
+          <div className="rounded-xl border border-[#E5EAF0] bg-[#F8FAFC] p-3">
+            <p className="text-[10px] font-semibold text-slate-700">Instruksi tambahan</p>
+            <textarea value={copilotInstruction} onChange={(event) => setCopilotInstruction(event.target.value)} rows={3} maxLength={2000} placeholder="Contoh: fokus pada koherensi rumusan masalah..." className="mt-2 w-full resize-y rounded-lg border border-[#E1E8EF] bg-white p-2.5 text-[10px] leading-5 text-slate-600 outline-none focus:border-[#8FB4D6]"/>
+            <button type="button" onClick={runCopilot} disabled={copilotLoading || !editor || !project || !document} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1162AC] px-3 py-2.5 text-[10px] font-semibold text-white hover:bg-[#0D528F] disabled:cursor-not-allowed disabled:opacity-50">{copilotLoading ? <Clock3 size={13} className="animate-spin"/> : <Sparkles size={13}/ >}{copilotLoading ? "Menganalisis konteks..." : "Jalankan Copilot"}</button>
+          </div>
+          {copilotError && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">{copilotError}</div>}
+          {copilotAnswer && <div className="rounded-xl border border-[#D7E1EA] bg-white p-3">
+            <div className="flex items-center justify-between"><p className="text-[10px] font-semibold text-slate-700">Hasil Copilot</p><button type="button" onClick={() => setCopilotAnswer("")} className="text-[9px] text-slate-400 hover:text-slate-700">Tutup</button></div>
+            <div className="mt-3 max-h-[390px] overflow-y-auto whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{copilotAnswer}</div>
+            <button type="button" onClick={insertCopilotDraft} className="mt-3 w-full rounded-lg border border-[#BFD2E3] bg-[#F2F7FB] px-3 py-2 text-[10px] font-semibold text-[#1162AC] hover:bg-[#EAF2FA]">Tambahkan ke akhir naskah</button>
+            <p className="mt-2 text-[9px] leading-4 text-slate-400">Hasil tidak mengubah naskah sebelum Anda menyetujuinya.</p>
+          </div>}
+          <div className="rounded-xl border border-dashed border-[#D7E1EA] p-3">
+            <p className="text-[10px] font-semibold text-slate-700">Empat lapisan konteks</p>
+            <ul className="mt-2 space-y-1.5 text-[9px] leading-4 text-slate-500"><li>• Research: metadata dan pertanyaan proyek.</li><li>• Literature: isi dokumen daftar pustaka lokal.</li><li>• Document: bagian aktif yang sedang ditulis.</li><li>• Author: penulis dan pembimbing/kolaborator.</li></ul>
+          </div>
           <div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">Prinsip kerja</p><ul className="mt-2 space-y-2 text-[10px] leading-5 text-slate-500"><li>• Naskah asli tidak diganti otomatis.</li><li>• Saran AI harus ditinjau penulis.</li><li>• Sumber dan sitasi tidak boleh direka.</li></ul></div>
         </div>
       </aside>
