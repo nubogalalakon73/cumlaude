@@ -1,5 +1,5 @@
 export type ProjectType = "thesis" | "article" | "grant";
-export type ProjectDocument = { id: string; title: string; kind: string; status: "draft" | "ready" };
+export type ProjectDocument = { id: string; title: string; kind: string; status: "draft" | "ready"; parentId?: string | null; };
 export type AcademicProject = {
   id: string; title: string; type: ProjectType; field: string; institution: string;
   author: string; supervisor: string; researchQuestion: string; createdAt: string;
@@ -59,6 +59,25 @@ export function writeProjects(projects: AcademicProject[]) {
 }
 export function makeProject(input: Omit<AcademicProject, "id" | "createdAt" | "updatedAt" | "documents">): AcademicProject {
   const now = new Date().toISOString();
-  const documents = projectTemplates[input.type].documents.map((doc, index) => ({ id: `${index + 1}`, ...doc, status: "draft" as const }));
+  const documents = projectTemplates[input.type].documents.map((doc, index) => ({ id: `${index + 1}`, ...doc, status: "draft" as const, parentId: null }));
   return { ...input, id: crypto.randomUUID(), createdAt: now, updatedAt: now, documents };
+}
+
+
+export function orderProjectDocuments(documents: ProjectDocument[]): ProjectDocument[] {
+  const result: ProjectDocument[] = [];
+  const visited = new Set<string>();
+  const appendChildren = (parentId: string | null) => {
+    documents.filter((item) => (item.parentId ?? null) === parentId).forEach((item) => {
+      if (visited.has(item.id)) return;
+      visited.add(item.id);
+      result.push(item);
+      appendChildren(item.id);
+    });
+  };
+  appendChildren(null);
+  documents.forEach((item) => {
+    if (!visited.has(item.id)) result.push(item);
+  });
+  return result;
 }
