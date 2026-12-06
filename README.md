@@ -174,3 +174,28 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 - Review Pack export/import uses a versioned JSON format to exchange review notes manually between devices or collaborators. Import merges by note ID.
 - The author remains responsible for editing the manuscript; review notes do not silently alter document content.
 - Current storage is browser-local. Role selection is a workflow label, not authentication. There is no real-time sync, remote identity, notification, or multi-user access control yet.
+
+
+## M5.2 · Cloud Collaboration Foundation
+
+### Capabilities
+- Supabase passwordless email authentication using one-time sign-in links (`/login` and `/auth/callback`).
+- Authenticated workspace routes are protected by Next.js middleware when Supabase environment variables are configured. Existing local-only mode remains available when they are absent.
+- A project owner can publish a cloud collaboration identity for a local project, create a seven-day single-use invitation, and assign the invited member as supervisor or author. Invitations may be restricted to a specific email address.
+- Invited users accept a token from `/workspace/collaboration`; this hub lists projects they belong to and their shared review notes.
+- Project membership and review records are stored centrally in Supabase Postgres. Row Level Security restricts reads and writes to project members. Review updates are limited to status and response fields.
+- The original local review workspace remains available as a local fallback.
+
+### Required setup
+1. Create a Supabase project.
+2. Copy `.env.example` to the deployment environment and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or the Supabase publishable key). Do not expose a service-role key in browser code.
+3. Run `supabase/migrations/202612070001_collaboration.sql` in the Supabase SQL Editor or through the Supabase CLI.
+4. Configure Supabase Authentication > URL Configuration with the production site URL and the allowed redirect URL `<your-site>/auth/callback`. Configure the email provider/SMTP for reliable delivery.
+5. Deploy the application with the same environment variables. Users sign in using the email link, then the project owner publishes a project and shares its invitation token.
+
+### Scope and limitations
+- M5.2 synchronizes project identity, membership, and review notes only. Manuscript content, PDF files, Research Brief, Evidence Matrix, and Literature Library remain in browser-local storage and are not uploaded.
+- There is no live presence, push notification, document co-editing, or revision diff synchronization yet. The collaboration hub is the shared review surface.
+- Invitation tokens are single-use and expire after seven days. When an email is supplied, acceptance is restricted to that authenticated email address. Treat the token as a credential and share it privately.
+- Before production use, configure SMTP, domain allowlists, backups, monitoring, and institutional privacy/retention policies.
+- The migration must be applied to a Supabase project before cloud operations can succeed. Build success does not mean a live Supabase backend has been provisioned or tested.
