@@ -71,12 +71,13 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
-  useEffect(() => { const enabled = window.localStorage.getItem("cumlaude.dark-mode") === "true"; setDarkMode(enabled); document.documentElement.classList.toggle("cumlaude-app-dark", enabled); }, []);
+  useEffect(() => { const sync = () => { const enabled = window.localStorage.getItem("cumlaude.dark-mode") === "true"; setDarkMode(enabled); document.documentElement.classList.toggle("cumlaude-app-dark", enabled); }; sync(); window.addEventListener("cumlaude-theme-change", sync); return () => window.removeEventListener("cumlaude-theme-change", sync); }, []);
   function toggleTheme() {
     setDarkMode((current) => {
       const next = !current;
       window.localStorage.setItem("cumlaude.dark-mode", String(next));
       document.documentElement.classList.toggle("cumlaude-app-dark", next);
+      window.dispatchEvent(new Event("cumlaude-theme-change"));
       return next;
     });
   }
