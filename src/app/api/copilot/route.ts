@@ -15,6 +15,8 @@ type ContextPayload = {
   };
   document: { title?: string; content?: string };
   literatureContext?: string;
+  researchBrief?: { problem?: string; objectives?: string; questions?: string; scope?: string; approach?: string; keywords?: string };
+  literatureSources?: Array<{ title?: string; authors?: string; year?: string; doi?: string; sourceType?: string; notes?: string; evidenceNotes?: string; verification?: string }>;
   mode: CopilotMode;
   instruction?: string;
 };
