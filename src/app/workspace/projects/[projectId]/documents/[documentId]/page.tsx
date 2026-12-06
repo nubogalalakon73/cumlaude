@@ -144,6 +144,9 @@ export default function AcademicDocumentEditorPage() {
     const foundDocument = foundProject?.documents.find((item) => item.id === documentId) ?? null;
     setProject(foundProject);
     setDocument(foundDocument);
+    setLiterature(readLiterature(projectId));
+    setCitationStyle(readCitationStyle(projectId));
+    setDarkMode(window.localStorage.getItem("cumlaude.dark-mode") === "true");
     if (!foundProject || !foundDocument) {
       setSaveState("error");
       return;
