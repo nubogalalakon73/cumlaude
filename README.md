@@ -137,3 +137,12 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 - The report distinguishes directly supported, partially supported, not found, potentially contradictory, and not assessable claims; it must explain reasoning and cite exact filename/PDF page when available.
 - The audit report is advisory. It does not alter the author's recorded status in the Evidence Matrix. The author must verify every cited page in the original PDF.
 - Retrieval remains lexical, so query wording and extracted PDF text affect which pages are considered. A missing match is not proof that a claim is false.
+
+
+### Evidence Coverage & Research Integrity Dashboard (M4.3)
+
+- Adds a dashboard to the Evidence Matrix showing the proportion of recorded claims linked to a PDF page, the author's recorded status distribution, and the number of distinct linked PDF files.
+- Shows source concentration by linked claim count and flags when one PDF accounts for at least 60% of linked claims, prompting a review of source diversity.
+- Detects potentially repetitive claims using lexical Jaccard similarity (threshold 0.60) and labels the result as a review signal, not semantic equivalence.
+- Coverage is calculated only from claims explicitly entered in the matrix. It is not a measure of total manuscript coverage, research quality, truth, or scientific integrity.
+- The dashboard does not alter claim statuses or make automated validity decisions. All source and claim checks remain author-reviewed.
