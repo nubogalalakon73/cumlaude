@@ -3,7 +3,11 @@ export type ProjectDocument = { id: string; title: string; kind: string; status:
 export type AcademicProject = {
   id: string; title: string; type: ProjectType; field: string; institution: string;
   author: string; supervisor: string; researchQuestion: string; createdAt: string;
-  updatedAt: string; documents: ProjectDocument[];\n  academicLevel?: "s1" | "s2" | "s3";\n  chapterCount?: "auto" | 4 | 5 | 6;\n  guidelineRaw?: string;\n  structureSource?: "default" | "guideline";
+  updatedAt: string; documents: ProjectDocument[];
+  academicLevel?: "s1" | "s2" | "s3";
+  chapterCount?: "auto" | 4 | 5 | 6;
+  guidelineRaw?: string;
+  structureSource?: "default" | "guideline";
 };
 
 export const PROJECT_STORAGE_KEY = "cumlaude.projects.v1";
@@ -59,7 +63,9 @@ export function writeProjects(projects: AcademicProject[]) {
 }
 export function makeProject(input: Omit<AcademicProject, "id" | "createdAt" | "updatedAt" | "documents">, customDocuments?: ProjectDocument[]): AcademicProject {
   const now = new Date().toISOString();
-  const documents = customDocuments?.length\n    ? customDocuments.map((doc) => ({ ...doc, status: "draft" as const, parentId: doc.parentId ?? null }))\n    : projectTemplates[input.type].documents.map((doc, index) => ({ id: `${index + 1}`, ...doc, status: "draft" as const, parentId: null }));
+  const documents = customDocuments?.length
+    ? customDocuments.map((doc) => ({ ...doc, status: "draft" as const, parentId: doc.parentId ?? null }))
+    : projectTemplates[input.type].documents.map((doc, index) => ({ id: `${index + 1}`, ...doc, status: "draft" as const, parentId: null }));
   return { ...input, id: crypto.randomUUID(), createdAt: now, updatedAt: now, documents };
 }
 
