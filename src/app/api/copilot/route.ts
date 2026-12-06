@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-type CopilotMode = "Kembangkan" | "Diagnosis" | "Perhalus" | "Jelaskan" | "Uji argumen";
+type CopilotMode = "Kembangkan" | "Diagnosis" | "Perhalus" | "Jelaskan" | "Uji argumen" | "Parafrase" | "Perluas" | "Terjemahkan" | "Perbaiki ejaan & tata bahasa" | "Perbaiki tulisan" | "Perpanjang" | "Perpendek" | "Sederhanakan bahasa" | "Tambahkan ringkasan" | "Instruksi bebas";
 type ContextPayload = {
   project: {
     title?: string;
@@ -28,7 +28,7 @@ const modeGuidance: Record<CopilotMode, string> = {
   Diagnosis: "Diagnosis koherensi, kejelasan, konsistensi istilah, dan kecukupan argumentasi. Tunjukkan masalah beserta alasan dan prioritas perbaikannya.",
   Perhalus: "Perhalus kejelasan, alur, ketepatan diksi, dan keterbacaan akademik tanpa mengubah maksud atau menambahkan klaim baru.",
   Jelaskan: "Jelaskan konsep, istilah, atau bagian naskah dengan bahasa yang jernih. Tandai bagian yang masih ambigu.",
-  "Uji argumen": "Uji kekuatan klaim, hubungan premis dan kesimpulan, bukti yang dibutuhkan, asumsi tersembunyi, serta kemungkinan sanggahan."
+  "Uji argumen": "Uji kekuatan klaim, hubungan premis dan kesimpulan, bukti yang dibutuhkan, asumsi tersembunyi, serta kemungkinan sanggahan.",\n  "Parafrase": "Tulis ulang teks terpilih dengan susunan kalimat berbeda tanpa mengubah makna, tingkat kepastian, atau atribusi sumber.",\n  "Perluas": "Kembangkan teks terpilih dengan penjelasan lebih lengkap. Jangan menambah fakta atau bukti yang tidak tersedia.",\n  "Terjemahkan": "Terjemahkan teks terpilih secara akurat ke bahasa yang diminta. Pertahankan istilah teknis dan makna akademik.",\n  "Perbaiki ejaan & tata bahasa": "Perbaiki ejaan, tanda baca, dan tata bahasa tanpa mengubah substansi.",\n  "Perbaiki tulisan": "Perbaiki kejelasan, kohesi, diksi, dan alur kalimat tanpa menambah klaim.",\n  "Perpanjang": "Perpanjang teks secara proporsional dengan elaborasi yang memang tersirat. Tandai kebutuhan bukti bila diperlukan.",\n  "Perpendek": "Ringkas teks dengan mempertahankan gagasan inti, batasan, dan nuansa penting.",\n  "Sederhanakan bahasa": "Sederhanakan struktur dan pilihan kata tanpa menghilangkan ketepatan konsep.",\n  "Tambahkan ringkasan": "Buat ringkasan singkat dari teks terpilih tanpa memasukkan informasi baru.",\n  "Instruksi bebas": "Ikuti instruksi khusus penulis terhadap teks terpilih. Jika instruksi tidak jelas, minta klarifikasi."
 };
 
 function clean(value: unknown, limit: number): string {
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
     "Gunakan hanya informasi dan sumber yang benar-benar tersedia dalam konteks. Jangan menciptakan referensi, nama penulis, DOI, kutipan, angka, hasil penelitian, atau fakta. Metadata dan Evidence Notes berasal dari input penulis dan tidak otomatis berarti sumber telah diverifikasi.",
     "Jika bukti atau konteks tidak tersedia, katakan secara eksplisit apa yang belum tersedia dan ajukan pertanyaan atau kebutuhan verifikasi.",
     "Bedakan observasi terhadap naskah, interpretasi, dan rekomendasi. Pertahankan maksud penulis dan jangan mengklaim telah memverifikasi literatur.",
-    "Berikan jawaban terstruktur dan praktis dalam bahasa Indonesia. Jangan menulis ulang seluruh naskah kecuali diminta."
+    `Gunakan nada yang diminta penulis: ${clean(body.tone, 40) || "Akademik"}.`,\n    `Untuk terjemahan, gunakan bahasa tujuan: ${clean(body.language, 40) || "Indonesia"}.`,\n    "Untuk aksi pada teks terpilih, keluarkan hanya hasil revisi/terjemahan/ringkasan yang diminta, tanpa pembukaan atau komentar tambahan.",\n    "Berikan jawaban terstruktur dan praktis dalam bahasa Indonesia. Jangan menulis ulang seluruh naskah kecuali diminta."
   ].join("\n");
 
   try {
