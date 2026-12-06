@@ -78,3 +78,15 @@ export function formatReference(source: {
   if (style === "chicago-author-date") return chicagoAuthor + ". " + year + ". '" + title + "'." + (venue ? " " + venue + "." : "") + (link ? " " + link + "." : "");
   return apaAuthor + " (" + year + "). " + title + "." + (venue ? " " + venue + "." : "") + (link ? " " + link + "." : "");
 }
+
+const styleKey = (projectId: string) => "cumlaude.citation-style." + projectId;
+
+export function readCitationStyle(projectId: string): CitationStyle {
+  if (typeof window === "undefined") return "apa7";
+  const value = window.localStorage.getItem(styleKey(projectId));
+  return citationStyleOptions.some((item) => item.value === value) ? value as CitationStyle : "apa7";
+}
+
+export function writeCitationStyle(projectId: string, style: CitationStyle) {
+  window.localStorage.setItem(styleKey(projectId), style);
+}
