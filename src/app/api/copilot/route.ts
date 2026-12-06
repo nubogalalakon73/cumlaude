@@ -57,16 +57,16 @@ export async function POST(request: Request) {
 
   const project = body.project ?? {};
   const document = body.document ?? {};
-  const context = [
+  const brief = body.researchBrief ?? {};\n  const sourceContext = (Array.isArray(body.literatureSources) ? body.literatureSources : []).slice(0, 20).map((source, index) => [\n    `Sumber ${index + 1}: ${clean(source.title, 300)}`,\n    `Penulis/tahun: ${clean(source.authors, 300)} / ${clean(source.year, 20)}`,\n    `Jenis/DOI: ${clean(source.sourceType, 80)} / ${clean(source.doi, 200)}`,\n    `Status: ${source.verification === "checked" ? "ditandai diperiksa oleh penulis, belum diverifikasi sistem" : "belum diperiksa oleh penulis"}`,\n    `Catatan: ${clean(source.notes, 1000)}`,\n    `Evidence notes: ${clean(source.evidenceNotes, 1500)}`\n  ].join("\\n")).join("\\n\\n").slice(0, 10000);\n\n  const context = [
     "RESEARCH CONTEXT",
     `Judul proyek: ${clean(project.title, 300) || "Tidak tersedia"}`,
     `Jenis proyek: ${clean(project.type, 120) || "Tidak tersedia"}`,
     `Bidang: ${clean(project.field, 200) || "Tidak tersedia"}`,
     `Institusi: ${clean(project.institution, 200) || "Tidak tersedia"}`,
-    `Pertanyaan penelitian: ${clean(project.researchQuestion, 1500) || "Belum diisi"}`,
+    `Pertanyaan penelitian: ${clean(project.researchQuestion, 1500) || "Belum diisi"}`,\n    `Masalah dan urgensi: ${clean(brief.problem, 2500) || "Belum diisi"}`,\n    `Tujuan: ${clean(brief.objectives, 1500) || "Belum diisi"}`,\n    `Pertanyaan penelitian terstruktur: ${clean(brief.questions, 2000) || "Belum diisi"}`,\n    `Ruang lingkup: ${clean(brief.scope, 1500) || "Belum diisi"}`,\n    `Pendekatan/metode: ${clean(brief.approach, 1500) || "Belum diisi"}`,\n    `Kata kunci: ${clean(brief.keywords, 500) || "Belum diisi"}`,
     "",
     "LITERATURE CONTEXT (disediakan penulis, belum diverifikasi eksternal)",
-    clean(body.literatureContext, 5000) || "Belum ada konteks literatur yang disediakan.",
+    clean(body.literatureContext, 5000) || "Belum ada konteks literatur yang disediakan.",\n    "LITERATURE LIBRARY & EVIDENCE NOTES (metadata dan catatan yang dimasukkan penulis; belum diverifikasi eksternal)",\n    sourceContext || "Belum ada sumber dalam Literature Library.",
     "",
     "DOCUMENT CONTEXT",
     `Bagian aktif: ${clean(document.title, 300) || "Tidak diketahui"}`,
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   const instructions = [
     "Anda adalah Cumlaude AI, pendamping berpikir akademik yang kritis, jujur, dan membantu penulis mempertahankan kendali intelektual.",
     modeGuidance[body.mode],
-    "Gunakan hanya informasi dan sumber yang benar-benar tersedia dalam konteks. Jangan menciptakan referensi, nama penulis, DOI, kutipan, angka, hasil penelitian, atau fakta.",
+    "Gunakan hanya informasi dan sumber yang benar-benar tersedia dalam konteks. Jangan menciptakan referensi, nama penulis, DOI, kutipan, angka, hasil penelitian, atau fakta. Metadata dan Evidence Notes berasal dari input penulis dan tidak otomatis berarti sumber telah diverifikasi.",
     "Jika bukti atau konteks tidak tersedia, katakan secara eksplisit apa yang belum tersedia dan ajukan pertanyaan atau kebutuhan verifikasi.",
     "Bedakan observasi terhadap naskah, interpretasi, dan rekomendasi. Pertahankan maksud penulis dan jangan mengklaim telah memverifikasi literatur.",
     "Berikan jawaban terstruktur dan praktis dalam bahasa Indonesia. Jangan menulis ulang seluruh naskah kecuali diminta."
