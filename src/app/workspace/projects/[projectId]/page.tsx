@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown, ArrowLeft, ArrowUp, FileText, FolderOpen, FolderPlus,
-  Pencil, Plus, Trash2
+  Pencil, Plus, Trash2, BookOpen, BookmarkCheck, ShieldCheck
 } from "lucide-react";
 import {
   orderProjectDocuments, projectTypeLabel, readProjects, writeProjects,
