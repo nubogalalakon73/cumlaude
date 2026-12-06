@@ -86,3 +86,18 @@ button{cursor:pointer}
 .cumlaude-dark textarea,
 .cumlaude-dark input { background:#0f1a29 !important; border-color:#33465c !important; color:#e2e8f0 !important; }
 .cumlaude-dark button:hover { background-color:#1c2d42; }
+
+/* Workspace-wide dark appearance */
+.cumlaude-shell-dark aside,
+.cumlaude-shell-dark header,
+.cumlaude-shell-dark footer { background:#111c2b !important; border-color:#26364a !important; color:#e2e8f0 !important; }
+.cumlaude-shell-dark main { background:#0b1220 !important; }
+.cumlaude-shell-dark [class*="bg-white"] { background-color:#111c2b !important; }
+.cumlaude-shell-dark [class*="bg-[#F"] { background-color:#0f1a29 !important; }
+.cumlaude-shell-dark [class*="text-slate-"] { color:#aab9c9 !important; }
+.cumlaude-shell-dark [class*="border-[#"] { border-color:#26364a !important; }
+.cumlaude-shell-dark input,
+.cumlaude-shell-dark textarea,
+.cumlaude-shell-dark select { background:#0f1a29 !important; border-color:#33465c !important; color:#e2e8f0 !important; }
+.cumlaude-shell-dark a:hover,
+.cumlaude-shell-dark button:hover { background-color:#1c2d42 !important; }
