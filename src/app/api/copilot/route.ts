@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-type CopilotMode = "Kembangkan" | "Diagnosis" | "Perhalus" | "Jelaskan" | "Uji argumen" | "Parafrase" | "Perluas" | "Terjemahkan" | "Perbaiki ejaan & tata bahasa" | "Perbaiki tulisan" | "Perpanjang" | "Perpendek" | "Sederhanakan bahasa" | "Tambahkan ringkasan" | "Instruksi bebas";
+type CopilotMode = "Kembangkan" | "Diagnosis" | "Perhalus" | "Jelaskan" | "Uji argumen" | "Parafrase" | "Perluas" | "Terjemahkan" | "Perbaiki ejaan & tata bahasa" | "Perbaiki tulisan" | "Perpanjang" | "Perpendek" | "Sederhanakan bahasa" | "Tambahkan ringkasan" | "Instruksi bebas" | "Ghostwriter";
 type ContextPayload = {
   project: {
     title?: string;
@@ -40,7 +40,8 @@ const modeGuidance: Record<CopilotMode, string> = {
   "Perpendek": "Ringkas teks dengan mempertahankan gagasan inti, batasan, dan nuansa penting.",
   "Sederhanakan bahasa": "Sederhanakan struktur dan pilihan kata tanpa menghilangkan ketepatan konsep.",
   "Tambahkan ringkasan": "Buat ringkasan singkat dari teks terpilih tanpa memasukkan informasi baru.",
-  "Instruksi bebas": "Ikuti instruksi khusus penulis terhadap teks terpilih. Jika instruksi tidak jelas, minta klarifikasi."
+  "Instruksi bebas": "Ikuti instruksi khusus penulis terhadap teks terpilih. Jika instruksi tidak jelas, minta klarifikasi.",
+  "Ghostwriter": "Bantu penulis menyusun draf akademik berdasarkan tujuan penulisan, Research Brief, Literature Library, Evidence Notes, dan konteks bagian aktif. Susun sebagai draf yang dapat ditinjau, bukan naskah final. Setiap klaim harus dapat ditelusuri ke konteks atau sumber yang diberikan. Jangan membuat sitasi atau referensi. Jika bukti tidak cukup, gunakan penanda [PERLU BUKTI] atau jelaskan kekosongannya."
 };
 
 function clean(value: unknown, limit: number): string {
