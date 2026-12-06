@@ -34,6 +34,32 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
     unsupported: claims.filter((item) => item.status === "unsupported").length,
   }), [claims]);
 
+  const coverage = useMemo(() => {
+    const linked = claims.filter((item) => item.fileName.trim() && item.pageNumber !== null);
+    const bySource = new Map<string, number>();
+    for (const item of linked) bySource.set(item.fileName, (bySource.get(item.fileName) || 0) + 1);
+    const sources = [...bySource.entries()].sort((a, b) => b[1] - a[1]);
+    const tokens = (value: string) => new Set(value.toLocaleLowerCase("id-ID").match(/[\p{L}\p{N}]{3,}/gu) || []);
+    const overlaps: { first: string; second: string; similarity: number }[] = [];
+    for (let i = 0; i < claims.length; i++) for (let j = i + 1; j < claims.length; j++) {
+      const a = tokens(claims[i].claim), b = tokens(claims[j].claim);
+      if (a.size < 3 || b.size < 3) continue;
+      const intersection = [...a].filter((token) => b.has(token)).length;
+      const similarity = intersection / (a.size + b.size - intersection);
+      if (similarity >= 0.6) overlaps.push({ first: claims[i].claim, second: claims[j].claim, similarity });
+    }
+    const sections = new Set(claims.map((item) => item.section.trim()).filter(Boolean));
+    return {
+      linked: linked.length,
+      unlinked: claims.length - linked.length,
+      ratio: claims.length ? Math.round((linked.length / claims.length) * 100) : 0,
+      sources,
+      topSourceShare: linked.length && sources.length ? Math.round((sources[0][1] / linked.length) * 100) : 0,
+      overlaps: overlaps.slice(0, 5),
+      sectionCount: sections.size,
+    };
+  }, [claims]);
+
   function addClaim(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!claim.trim()) return;
@@ -91,9 +117,39 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
 
   return <section className="mt-7 rounded-2xl border border-[#DCE7F0] bg-white p-5 md:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Evidence Intelligence · M4.2</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Evidence Matrix · Claim Traceability</h2><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">Petakan klaim naskah ke sumber dan halaman PDF. Status bukti ditetapkan penulis, bukan diputuskan otomatis oleh AI.</p></div>
+      <div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Evidence Intelligence · M4.3</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Evidence Matrix · Claim Traceability</h2><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">Petakan klaim naskah ke sumber dan halaman PDF. Status bukti ditetapkan penulis, bukan diputuskan otomatis oleh AI.</p></div>
       <div className="flex flex-wrap gap-1.5 text-[9px] font-semibold"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">{counts.supported} didukung</span><span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">{counts.partial} parsial</span><span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-700">{counts.unsupported} belum didukung</span></div>
     </div>
+    <div className="mt-5 grid gap-3 md:grid-cols-3">
+      <div className="rounded-xl border border-[#E5EAF0] bg-[#FAFBFD] p-3">
+        <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Keterlacakan bukti</p>
+        <div className="mt-1 flex items-end justify-between"><strong className="text-2xl text-[#172B3F]">{coverage.ratio}%</strong><span className="text-[9px] text-slate-400">klaim tertaut</span></div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-[#1162AC]" style={{ width: `${coverage.ratio}%` }}/></div>
+        <p className="mt-2 text-[9px] text-slate-500">{coverage.linked} tertaut · {coverage.unlinked} belum tertaut · {claims.length} klaim dicatat</p>
+      </div>
+      <div className="rounded-xl border border-[#E5EAF0] bg-[#FAFBFD] p-3">
+        <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Distribusi status penulis</p>
+        <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-slate-200"><div className="bg-emerald-500" style={{ width: `${claims.length ? counts.supported / claims.length * 100 : 0}%` }}/><div className="bg-amber-400" style={{ width: `${claims.length ? counts.partial / claims.length * 100 : 0}%` }}/><div className="bg-rose-400" style={{ width: `${claims.length ? counts.unsupported / claims.length * 100 : 0}%` }}/></div>
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-slate-500"><span>{counts.supported} didukung</span><span>{counts.partial} parsial</span><span>{counts.unsupported} belum didukung</span></div>
+      </div>
+      <div className="rounded-xl border border-[#E5EAF0] bg-[#FAFBFD] p-3">
+        <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Sebaran sumber</p>
+        <strong className="mt-1 block text-2xl text-[#172B3F]">{coverage.sources.length}</strong>
+        <p className="mt-1 text-[9px] leading-4 text-slate-500">Dokumen PDF berbeda ditautkan ke klaim. {coverage.sources.length ? `Sumber teratas menopang ${coverage.topSourceShare}% klaim tertaut.` : "Belum ada sumber yang ditautkan."}</p>
+      </div>
+    </div>
+    <div className="mt-3 grid gap-3 md:grid-cols-2">
+      <div className="rounded-xl border border-[#E5EAF0] p-3">
+        <p className="text-[10px] font-semibold text-slate-700">Konsentrasi sumber</p>
+        {coverage.sources.length ? <div className="mt-2 space-y-2">{coverage.sources.slice(0, 4).map(([name, count]) => <div key={name}><div className="flex justify-between gap-2 text-[9px] text-slate-500"><span className="min-w-0 truncate">{name}</span><span>{count} klaim</span></div><div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#819DBB]" style={{ width: `${coverage.linked ? count / coverage.linked * 100 : 0}%` }}/></div></div>)}</div> : <p className="mt-2 text-[9px] text-slate-400">Tautkan klaim ke halaman PDF untuk melihat konsentrasi sumber.</p>}
+        {coverage.topSourceShare >= 60 && <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-[9px] leading-4 text-amber-800">Perhatian: satu dokumen menjadi rujukan bagi sebagian besar klaim tertaut. Periksa kecukupan dan keragaman literatur.</p>}
+      </div>
+      <div className="rounded-xl border border-[#E5EAF0] p-3">
+        <p className="text-[10px] font-semibold text-slate-700">Pemeriksaan pola klaim</p>
+        {coverage.overlaps.length ? <div className="mt-2 space-y-2">{coverage.overlaps.map((pair, index) => <div key={index} className="rounded-lg bg-amber-50 px-2.5 py-2 text-[9px] leading-4 text-amber-900"><p>{pair.first}</p><p className="mt-1 border-t border-amber-200 pt-1">{pair.second}</p><span className="mt-1 block text-amber-700">Kemiripan leksikal {Math.round(pair.similarity * 100)}% · periksa kemungkinan pengulangan</span></div>)}</div> : <p className="mt-2 text-[9px] leading-4 text-slate-400">Belum ditemukan pasangan klaim dengan kemiripan kata yang tinggi. Pemeriksaan ini hanya mendeteksi kemiripan leksikal, bukan kesamaan makna.</p>}
+      </div>
+    </div>
+    <p className="mt-3 rounded-lg bg-[#F3F6F9] px-3 py-2 text-[9px] leading-4 text-slate-500">Dashboard ini mengukur kelengkapan pencatatan klaim, bukan mutu atau kebenaran penelitian. Cakupan hanya berlaku pada klaim yang dimasukkan ke matriks. Konsentrasi sumber dan kemiripan klaim adalah sinyal untuk ditinjau, bukan vonis.</p>
     <form onSubmit={addClaim} className="mt-4 grid gap-2 rounded-xl border border-[#E5EAF0] bg-[#FAFBFD] p-3">
       <label className="text-[10px] font-semibold text-slate-600">Klaim atau pernyataan yang perlu ditopang bukti<textarea value={claim} onChange={(e)=>setClaim(e.target.value)} required rows={2} placeholder="Tuliskan satu klaim yang akan digunakan dalam naskah..." className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] leading-5 outline-none focus:border-[#1162AC]"/></label>
       <div className="grid gap-2 sm:grid-cols-2"><label className="text-[10px] font-semibold text-slate-600">Bagian naskah<input value={section} onChange={(e)=>setSection(e.target.value)} placeholder="Contoh: BAB II · Tinjauan Pustaka" className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] outline-none focus:border-[#1162AC]"/></label><label className="text-[10px] font-semibold text-slate-600">Status bukti<select value={status} onChange={(e)=>setStatus(e.target.value as EvidenceClaimStatus)} className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px]"><option value="unsupported">Belum didukung</option><option value="partial">Bukti parsial</option><option value="supported">Didukung</option></select></label></div>
