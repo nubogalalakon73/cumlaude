@@ -7,3 +7,46 @@ a{color:inherit;text-decoration:none}
 button,a{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer}
 ::selection{background:#C4CFDB;color:#07090A}
+
+
+/* Academic Writing Studio */
+.cumlaude-editor-content {
+  min-height: 620px;
+  color: #263746;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.85;
+  outline: none;
+}
+.cumlaude-editor-content > * + * { margin-top: 1.15em; }
+.cumlaude-editor-content h1,
+.cumlaude-editor-content h2,
+.cumlaude-editor-content h3 {
+  color: #172B3F;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.cumlaude-editor-content h1 { margin-top: 0; font-size: 1.75rem; }
+.cumlaude-editor-content h2 { font-size: 1.35rem; }
+.cumlaude-editor-content h3 { font-size: 1.1rem; }
+.cumlaude-editor-content p { min-height: 1.8em; }
+.cumlaude-editor-content strong { color: #172B3F; font-weight: 700; }
+.cumlaude-editor-content ul,
+.cumlaude-editor-content ol { padding-left: 1.6rem; }
+.cumlaude-editor-content ul { list-style: disc; }
+.cumlaude-editor-content ol { list-style: decimal; }
+.cumlaude-editor-content li { padding-left: .25rem; }
+.cumlaude-editor-content blockquote {
+  border-left: 3px solid #819DBB;
+  color: #647789;
+  margin-left: 0;
+  padding-left: 1rem;
+}
+.cumlaude-editor-content p.is-editor-empty:first-child::before {
+  color: #A4AFBA;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
