@@ -71,7 +71,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
-  useEffect(() => { setDarkMode(window.localStorage.getItem("cumlaude.dark-mode") === "true"); }, []);
+  useEffect(() => { const enabled = window.localStorage.getItem("cumlaude.dark-mode") === "true"; setDarkMode(enabled); document.documentElement.classList.toggle("cumlaude-app-dark", enabled); }, []);
   function toggleTheme() {
     setDarkMode((current) => {
       const next = !current;
