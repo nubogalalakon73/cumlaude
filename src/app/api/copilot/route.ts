@@ -57,7 +57,21 @@ export async function POST(request: Request) {
 
   const project = body.project ?? {};
   const document = body.document ?? {};
-  const brief = body.researchBrief ?? {};\n  const sourceContext = (Array.isArray(body.literatureSources) ? body.literatureSources : []).slice(0, 20).map((source, index) => [\n    `Sumber ${index + 1}: ${clean(source.title, 300)}`,\n    `Penulis/tahun: ${clean(source.authors, 300)} / ${clean(source.year, 20)}`,\n    `Jenis/DOI: ${clean(source.sourceType, 80)} / ${clean(source.doi, 200)}`,\n    `Status: ${source.verification === "checked" ? "ditandai diperiksa oleh penulis, belum diverifikasi sistem" : "belum diperiksa oleh penulis"}`,\n    `Catatan: ${clean(source.notes, 1000)}`,\n    `Evidence notes: ${clean(source.evidenceNotes, 1500)}`\n  ].join("\\n")).join("\\n\\n").slice(0, 10000);\n\n  const context = [
+  const brief = body.researchBrief ?? {};
+  const sourceContext = (Array.isArray(body.literatureSources) ? body.literatureSources : [])
+    .slice(0, 20)
+    .map((source, index) => [
+      `Sumber ${index + 1}: ${clean(source.title, 300)}`,
+      `Penulis/tahun: ${clean(source.authors, 300)} / ${clean(source.year, 20)}`,
+      `Jenis/DOI: ${clean(source.sourceType, 80)} / ${clean(source.doi, 200)}`,
+      `Status: ${source.verification === "checked" ? "ditandai diperiksa oleh penulis, belum diverifikasi sistem" : "belum diperiksa oleh penulis"}`,
+      `Catatan: ${clean(source.notes, 1000)}`,
+      `Evidence notes: ${clean(source.evidenceNotes, 1500)}`
+    ].join(" "))
+    .join(" ")
+    .slice(0, 10000);
+
+  const context = [
     "RESEARCH CONTEXT",
     `Judul proyek: ${clean(project.title, 300) || "Tidak tersedia"}`,
     `Jenis proyek: ${clean(project.type, 120) || "Tidak tersedia"}`,
