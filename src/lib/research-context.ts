@@ -1,6 +1,10 @@
 export type LiteratureSource = {
   id: string;
   openalexId?: string;
+  pdfRecordId?: string;
+  pdfFileName?: string;
+  pdfPageCount?: number;
+  pdfExtractionStatus?: "extracted" | "no_text";
   title: string;
   authors: string;
   year: string;
