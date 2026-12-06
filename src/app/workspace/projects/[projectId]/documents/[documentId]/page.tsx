@@ -463,7 +463,7 @@ export default function AcademicDocumentEditorPage() {
       <main className="min-h-0 overflow-y-auto px-3 py-5 md:px-7 md:py-8">
         <div className="mx-auto max-w-[820px]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#47749B]">Writing Studio</p><h1 className="mt-1 text-lg font-semibold tracking-tight text-[#172B3F]">{document?.title}</h1></div><span className="rounded-full border border-[#DCE5ED] bg-white px-3 py-1.5 text-[10px] text-slate-500">{wordCount.toLocaleString("id-ID")} kata</span></div>
-          <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-[#E2E8EF] bg-white p-2 shadow-sm">
+          <div className="cumlaude-editor-toolbar sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-[#E2E8EF] bg-white p-2 shadow-sm">
             <ToolbarButton editor={editor} label="Undo" command={() => editor?.chain().focus().undo().run()}><Undo2 size={15}/></ToolbarButton>
             <ToolbarButton editor={editor} label="Redo" command={() => editor?.chain().focus().redo().run()}><Redo2 size={15}/></ToolbarButton>
             <span className="mx-1 h-5 w-px bg-slate-200"/>
@@ -479,7 +479,7 @@ export default function AcademicDocumentEditorPage() {
             <button type="button" onClick={() => setFormulaOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-medium text-slate-600 hover:bg-[#EAF2FA] hover:text-[#1162AC]" title="Sisipkan rumus LaTeX"><Calculator size={14}/> Rumus</button>
           </div>
           {selectedText && project && document && <ContextualAiMenu editor={editor} project={project} document={document} projectId={projectId} selectedText={selectedText} selectedRange={selectedRange} />}
-          <section className="min-h-[760px] border border-[#E3E8EE] bg-white px-6 py-10 shadow-[0_12px_35px_-28px_rgba(15,40,65,.35)] md:px-16 md:py-14">
+          <section className="cumlaude-editor-paper min-h-[760px] border border-[#E3E8EE] bg-white px-6 py-10 shadow-[0_12px_35px_-28px_rgba(15,40,65,.35)] md:px-16 md:py-14">
             <div className="mx-auto max-w-[650px]"><EditorContent editor={editor}/></div>
           </section>
           <div className="flex items-center justify-between py-3 text-[10px] text-slate-400"><span>Draft · Penyimpanan lokal browser · Riwayat maks. 50 versi</span><span>{saveLabel}</span></div>
