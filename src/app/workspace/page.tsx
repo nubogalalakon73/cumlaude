@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, BookOpen, FileText, FolderKanban, GraduationCap, Lightbulb, Microscope, Plus, Sparkles, Clock3, Library, Quote, ClipboardCheck } from "lucide-react";
 
 const metrics=[{label:"Proyek aktif",value:"0",note:"Belum ada proyek",icon:FolderKanban},{label:"Dokumen",value:"0",note:"Dokumen tersimpan",icon:FileText},{label:"Kata ditulis",value:"0",note:"Akumulasi dokumen",icon:BookOpen},{label:"Review",value:"0",note:"Laporan pemeriksaan",icon:ClipboardCheck}];
-const starters=[{title:"Skripsi & Tesis",desc:"Bangun struktur penelitian dari pertanyaan hingga kesimpulan.",icon:GraduationCap,tag:"Mahasiswa"},{title:"Artikel Ilmiah",desc:"Susun manuskrip, telaah literatur, dan persiapkan publikasi.",icon:Microscope,tag:"Dosen & Peneliti"},{title:"Proposal Hibah",desc:"Rangkai urgensi, tujuan, metode, dan luaran penelitian.",icon:Lightbulb,tag:"Periset"}];
+const starters=[{title:"Skripsi, Tesis & Disertasi",desc:"Bangun struktur penelitian dari pertanyaan hingga simpulan.",icon:GraduationCap,tag:"Mahasiswa"},{title:"Makalah & Jurnal Ilmiah",desc:"Susun makalah, manuskrip, dan persiapkan publikasi ilmiah.",icon:Microscope,tag:"Dosen & Peneliti"},{title:"Proposal Hibah Kompetitif",desc:"Rangkai urgensi, kebaruan, metode, dan luaran riset.",icon:Lightbulb,tag:"Periset"}];
 
 export default function WorkspaceDashboard(){
  const router=useRouter();
