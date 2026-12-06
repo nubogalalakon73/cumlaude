@@ -87,8 +87,7 @@ export async function POST(request: Request) {
     "Jika bukti atau konteks tidak tersedia, katakan secara eksplisit apa yang belum tersedia dan ajukan pertanyaan atau kebutuhan verifikasi.",
     "Bedakan observasi terhadap naskah, interpretasi, dan rekomendasi. Pertahankan maksud penulis dan jangan mengklaim telah memverifikasi literatur.",
     "Berikan jawaban terstruktur dan praktis dalam bahasa Indonesia. Jangan menulis ulang seluruh naskah kecuali diminta."
-  ].join("
-");
+  ].join("\n");
 
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
