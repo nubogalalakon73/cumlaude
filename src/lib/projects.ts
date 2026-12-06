@@ -9,7 +9,7 @@ export type AcademicProject = {
 export const PROJECT_STORAGE_KEY = "cumlaude.projects.v1";
 
 export const projectTemplates: Record<ProjectType, { label: string; description: string; documents: { title: string; kind: string }[] }> = {
-  thesis: { label: "Skripsi & Tesis", description: "Ruang penelitian bertahap dari perumusan masalah hingga simpulan.", documents: [
+  thesis: { label: "Skripsi, Tesis & Disertasi", description: "Ruang penelitian bertahap untuk karya ilmiah akhir jenjang sarjana hingga doktoral.", documents: [
     { title: "01 · Identitas dan Arah Penelitian", kind: "research-brief" },
     { title: "02 · Pendahuluan", kind: "chapter" },
     { title: "03 · Tinjauan Pustaka dan Kerangka Teoretis", kind: "chapter" },
@@ -18,7 +18,7 @@ export const projectTemplates: Record<ProjectType, { label: string; description:
     { title: "06 · Simpulan dan Saran", kind: "chapter" },
     { title: "Daftar Pustaka", kind: "bibliography" },
   ]},
-  article: { label: "Artikel Ilmiah", description: "Struktur manuskrip ilmiah yang dapat disesuaikan dengan jurnal tujuan.", documents: [
+  article: { label: "Makalah & Jurnal Ilmiah", description: "Struktur manuskrip untuk makalah akademik, prosiding, dan publikasi jurnal.", documents: [
     { title: "01 · Article Brief", kind: "research-brief" },
     { title: "02 · Abstract", kind: "section" },
     { title: "03 · Introduction", kind: "section" },
@@ -28,7 +28,7 @@ export const projectTemplates: Record<ProjectType, { label: string; description:
     { title: "07 · Conclusion", kind: "section" },
     { title: "References", kind: "bibliography" },
   ]},
-  grant: { label: "Proposal Hibah", description: "Kerangka proposal yang menautkan urgensi, metode, luaran, dan jadwal.", documents: [
+  grant: { label: "Proposal Hibah Kompetitif", description: "Kerangka proposal yang menautkan urgensi, kebaruan, metode, luaran, dan rencana anggaran.", documents: [
     { title: "01 · Ringkasan Eksekutif", kind: "section" },
     { title: "02 · Latar Belakang dan Urgensi", kind: "section" },
     { title: "03 · Rumusan Masalah dan Tujuan", kind: "section" },
@@ -40,10 +40,19 @@ export const projectTemplates: Record<ProjectType, { label: string; description:
   ]},
 };
 
+export function projectTypeLabel(type: ProjectType): string {
+  return projectTemplates[type]?.label ?? "Proyek akademik";
+}
+
 export function readProjects(): AcademicProject[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(window.localStorage.getItem(PROJECT_STORAGE_KEY) || "[]") as AcademicProject[]; }
-  catch { return []; }
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PROJECT_STORAGE_KEY) || "[]") as AcademicProject[];
+    return parsed.map((project) => ({
+      ...project,
+      type: project.type === ("academic_paper" as ProjectType) ? "article" : project.type === ("competitive_grant" as ProjectType) ? "grant" : project.type,
+    }));
+  } catch { return []; }
 }
 export function writeProjects(projects: AcademicProject[]) {
   window.localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(projects));
