@@ -119,8 +119,7 @@ export async function POST(request: Request) {
     const answer = result.output?.flatMap((item) => item.content ?? [])
       .filter((item) => item.type === "output_text")
       .map((item) => item.text ?? "")
-      .join("
-")
+      .join(" ")
       .trim();
 
     if (!answer) return NextResponse.json({ error: "AI tidak menghasilkan teks. Silakan coba kembali." }, { status: 502 });
