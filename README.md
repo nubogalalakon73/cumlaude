@@ -165,3 +165,12 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 - Requires three explicit researcher attestations: review of linked PDF page context, bibliographic metadata/citation checks, and confirmation that key manuscript claims have been entered into the matrix.
 - Attestations are stored locally per project and bound to a fingerprint of the recorded claims. Changing claim text, section, evidence note, linked page, or author status invalidates the previous confirmation.
 - Siap Ditinjau is an internal workflow state only. It does not certify academic integrity, factual truth, methodology, ethics, plagiarism status, or publication readiness.
+
+
+## M5.1 · Supervisor Review Workspace
+
+- Project-level review workspace for supervisor comments, revision requests, author responses, and review status tracking.
+- Notes are anchored to a project document and an optional manually entered location marker (paragraph, table, subsection, etc.).
+- Review Pack export/import uses a versioned JSON format to exchange review notes manually between devices or collaborators. Import merges by note ID.
+- The author remains responsible for editing the manuscript; review notes do not silently alter document content.
+- Current storage is browser-local. Role selection is a workflow label, not authentication. There is no real-time sync, remote identity, notification, or multi-user access control yet.
