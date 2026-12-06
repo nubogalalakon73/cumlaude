@@ -146,3 +146,12 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 - Detects potentially repetitive claims using lexical Jaccard similarity (threshold 0.60) and labels the result as a review signal, not semantic equivalence.
 - Coverage is calculated only from claims explicitly entered in the matrix. It is not a measure of total manuscript coverage, research quality, truth, or scientific integrity.
 - The dashboard does not alter claim statuses or make automated validity decisions. All source and claim checks remain author-reviewed.
+
+
+### Research Readiness Report (M4.4)
+
+- Generates a point-in-time readiness report from claims explicitly recorded in the Evidence Matrix.
+- Includes linked/unlinked claim counts, the author's recorded status distribution, linked PDF source distribution, source-concentration warnings, and lexical claim-similarity review signals.
+- Lists claims requiring follow-up and provides practical verification actions.
+- Offers an in-app preview and Markdown (.md) download. The report is a snapshot; regenerate it after editing the matrix.
+- It does not certify research readiness or assess overall scientific quality, validity, ethics, plagiarism, methodology, sample adequacy, or empirical truth. Coverage applies only to claims entered by the author.
