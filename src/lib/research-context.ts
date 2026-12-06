@@ -1,5 +1,6 @@
 export type LiteratureSource = {
   id: string;
+  openalexId?: string;
   title: string;
   authors: string;
   year: string;
