@@ -78,3 +78,11 @@ button{cursor:pointer}
 .cumlaude-dark .cumlaude-editor-content strong { color:#f1f5f9 !important; }
 .cumlaude-dark .cumlaude-editor-content blockquote { color:#a9bacb !important; }
 .cumlaude-dark .cumlaude-citation { color:#93c5fd; background:#172b42; border-radius:4px; padding:0 3px; }
+
+.cumlaude-dark [class*="text-slate-"] { color:#aab9c9 !important; }
+.cumlaude-dark [class*="bg-white"] { background-color:#111c2b !important; }
+.cumlaude-dark [class*="border-[#"] { border-color:#26364a !important; }
+.cumlaude-dark select,
+.cumlaude-dark textarea,
+.cumlaude-dark input { background:#0f1a29 !important; border-color:#33465c !important; color:#e2e8f0 !important; }
+.cumlaude-dark button:hover { background-color:#1c2d42; }
