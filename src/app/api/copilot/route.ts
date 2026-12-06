@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-type CopilotMode = "Kembangkan" | "Diagnosis" | "Perhalus" | "Jelaskan" | "Uji argumen" | "Parafrase" | "Perluas" | "Terjemahkan" | "Perbaiki ejaan & tata bahasa" | "Perbaiki tulisan" | "Perpanjang" | "Perpendek" | "Sederhanakan bahasa" | "Tambahkan ringkasan" | "Instruksi bebas" | "Ghostwriter";
+type CopilotMode = "Kembangkan" | "Diagnosis" | "Perhalus" | "Jelaskan" | "Uji argumen" | "Parafrase" | "Perluas" | "Terjemahkan" | "Perbaiki ejaan & tata bahasa" | "Perbaiki tulisan" | "Perpanjang" | "Perpendek" | "Sederhanakan bahasa" | "Tambahkan ringkasan" | "Instruksi bebas" | "Ghostwriter" | "Tanya Pustaka";
 type ContextPayload = {
   project: {
     title?: string;
@@ -19,6 +19,7 @@ type ContextPayload = {
   };
   document: { title?: string; content?: string };
   literatureContext?: string;
+  evidenceContext?: string;
   researchBrief?: { problem?: string; objectives?: string; questions?: string; scope?: string; approach?: string; keywords?: string };
   literatureSources?: Array<{ title?: string; authors?: string; year?: string; doi?: string; sourceType?: string; notes?: string; evidenceNotes?: string; verification?: string }>;
   mode: CopilotMode;
@@ -45,7 +46,8 @@ const modeGuidance: Record<CopilotMode, string> = {
   "Sederhanakan bahasa": "Sederhanakan struktur dan pilihan kata tanpa menghilangkan ketepatan konsep.",
   "Tambahkan ringkasan": "Buat ringkasan singkat dari teks terpilih tanpa memasukkan informasi baru.",
   "Instruksi bebas": "Ikuti instruksi khusus penulis terhadap teks terpilih. Jika instruksi tidak jelas, minta klarifikasi.",
-  "Ghostwriter": "Bantu penulis menyusun draf akademik berdasarkan tujuan penulisan, Research Brief, Literature Library, Evidence Notes, dan konteks bagian aktif. Susun sebagai draf yang dapat ditinjau, bukan naskah final. Setiap klaim harus dapat ditelusuri ke konteks atau sumber yang diberikan. Jangan membuat sitasi atau referensi. Jika bukti tidak cukup, gunakan penanda [PERLU BUKTI] atau jelaskan kekosongannya."
+  "Ghostwriter": "Bantu penulis menyusun draf akademik berdasarkan tujuan penulisan, Research Brief, Literature Library, Evidence Notes, kutipan bukti PDF per halaman, dan konteks bagian aktif. Susun sebagai draf yang dapat ditinjau, bukan naskah final. Setiap klaim berbasis PDF wajib menyebut nama file dan halaman yang tersedia dalam Evidence Context. Jangan membuat sitasi atau referensi. Jika bukti tidak cukup, gunakan penanda [PERLU BUKTI] atau jelaskan kekosongannya.",
+  "Tanya Pustaka": "Jawab pertanyaan penulis hanya berdasarkan Evidence Context dan metadata sumber yang diberikan. Setiap jawaban faktual dari PDF harus mencantumkan rujukan ringkas [Nama file, hlm. X]. Bedakan isi eksplisit sumber, sintesis lintas sumber, dan interpretasi. Jika bukti tidak ditemukan atau tidak cukup, katakan secara tegas. Jangan mengarang kutipan, halaman, data, DOI, atau referensi."
 };
 
 function clean(value: unknown, limit: number): string {
@@ -111,6 +113,9 @@ export async function POST(request: Request) {
     "",
     "LITERATURE CONTEXT (disediakan penulis, belum diverifikasi eksternal)",
     clean(body.literatureContext, 5000) || "Belum ada konteks literatur yang disediakan.",
+    "PDF EVIDENCE INDEX (hasil ekstraksi teks PDF; kutip nama file dan nomor halaman persis, jangan menganggap teks ekstraksi bebas kesalahan)",
+    clean(body.evidenceContext, 12000) || "Belum ada cuplikan bukti PDF yang diambil untuk pertanyaan ini.",
+    "",
     "LITERATURE LIBRARY & EVIDENCE NOTES (metadata dan catatan yang dimasukkan penulis; belum diverifikasi eksternal)",
     sourceContext || "Belum ada sumber dalam Literature Library.",
     "",
@@ -132,6 +137,7 @@ export async function POST(request: Request) {
     "Jika pedoman struktur dokumen disediakan, patuhi secara persis urutan, nama bagian, dan penomorannya. Jangan mengubah struktur atas inisiatif sendiri. Struktur pedoman mengalahkan template umum.",
     "Gunakan hanya informasi dan sumber yang benar-benar tersedia dalam konteks. Jangan menciptakan referensi, nama penulis, DOI, kutipan, angka, hasil penelitian, atau fakta. Metadata dan Evidence Notes berasal dari input penulis dan tidak otomatis berarti sumber telah diverifikasi.",
     "Jika bukti atau konteks tidak tersedia, katakan secara eksplisit apa yang belum tersedia dan ajukan pertanyaan atau kebutuhan verifikasi.",
+    "Jangan menyimpulkan isi dokumen dari judul file atau metadata. Gunakan hanya cuplikan bukti yang disertakan. Nomor halaman merujuk pada nomor halaman PDF hasil ekstraksi, bukan selalu nomor halaman cetak yang tertera di dalam dokumen.",
     "Bedakan observasi terhadap naskah, interpretasi, dan rekomendasi. Pertahankan maksud penulis dan jangan mengklaim telah memverifikasi literatur.",
     `Gunakan nada yang diminta penulis: ${clean(body.tone, 40) || "Akademik"}.`,
     `Untuk terjemahan, gunakan bahasa tujuan: ${clean(body.language, 40) || "Indonesia"}.`,
