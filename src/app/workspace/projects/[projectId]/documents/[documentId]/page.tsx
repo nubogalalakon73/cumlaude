@@ -270,23 +270,30 @@ export default function AcademicDocumentEditorPage() {
   }
 
 
-  function citationLabel(sourceId: string, style: CitationStyle, orderedIds?: string[]) {
-    const source = literature.find((item) => item.id === sourceId);
-    if (!source) return "(sumber tidak ditemukan)";
-    const ids = orderedIds || (() => {
-      const found: string[] = [];
-      editor?.state.doc.descendants((node) => { if (node.type.name === "citation" && node.attrs.sourceId && !found.includes(node.attrs.sourceId)) found.push(node.attrs.sourceId); });
-      return found;
-    })();
-    const index = Math.max(0, ids.indexOf(sourceId));
-    return formatInTextCitation(source, style, index);
+  function allCitationIds() {
+    const ids: string[] = [];
+    if (!project) return ids;
+    for (const item of orderProjectDocuments(project.documents)) {
+      try {
+        const content = item.id === documentId
+          ? editor?.getJSON()
+          : (JSON.parse(window.localStorage.getItem(storageKey(projectId, item.id)) || "null") as StoredDocument | null)?.content;
+        const walk = (node: unknown) => {
+          if (!node || typeof node !== "object") return;
+          const value = node as { type?: string; attrs?: { sourceId?: string }; content?: unknown[] };
+          if (value.type === "citation" && value.attrs?.sourceId && !ids.includes(value.attrs.sourceId)) ids.push(value.attrs.sourceId);
+          (value.content || []).forEach(walk);
+        };
+        walk(content);
+      } catch { /* Ignore unreadable local document snapshots. */ }
+    }
+    return ids;
   }
 
   function changeCitationStyle(style: CitationStyle) {
     setCitationStyle(style); writeCitationStyle(projectId, style);
     if (!editor) return;
-    const ids: string[] = [];
-    editor.state.doc.descendants((node) => { if (node.type.name === "citation" && node.attrs.sourceId && !ids.includes(node.attrs.sourceId)) ids.push(node.attrs.sourceId); });
+    const ids = allCitationIds();
     const tr = editor.state.tr;
     editor.state.doc.descendants((node, pos) => {
       if (node.type.name === "citation" && node.attrs.sourceId) {
@@ -300,8 +307,7 @@ export default function AcademicDocumentEditorPage() {
 
   function refreshCitationLabels(style: CitationStyle) {
     if (!editor) return;
-    const ids: string[] = [];
-    editor.state.doc.descendants((node) => { if (node.type.name === "citation" && node.attrs.sourceId && !ids.includes(node.attrs.sourceId)) ids.push(node.attrs.sourceId); });
+    const ids = allCitationIds();
     const tr = editor.state.tr;
     editor.state.doc.descendants((node, pos) => {
       if (node.type.name === "citation" && node.attrs.sourceId) {
