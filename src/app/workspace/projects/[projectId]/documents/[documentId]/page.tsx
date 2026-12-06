@@ -170,6 +170,10 @@ export default function AcademicDocumentEditorPage() {
   }, [projectId, documentId, editor]);
 
   useEffect(() => {
+    if (editor && literature.length) refreshCitationLabels(citationStyle);
+  }, [editor, literature, citationStyle, project]);
+
+  useEffect(() => {
     const flushPendingSave = () => {
       if (!editor) return;
       try {
@@ -320,8 +324,7 @@ export default function AcademicDocumentEditorPage() {
 
   function insertCitation() {
     if (!editor || !citationSourceId) return;
-    const ids: string[] = [];
-    editor.state.doc.descendants((node) => { if (node.type.name === "citation" && node.attrs.sourceId && !ids.includes(node.attrs.sourceId)) ids.push(node.attrs.sourceId); });
+    const ids = allCitationIds();
     if (!ids.includes(citationSourceId)) ids.push(citationSourceId);
     const source = literature.find((item) => item.id === citationSourceId);
     if (!source) return;
