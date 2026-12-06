@@ -67,10 +67,35 @@ export default function AcademicDocumentEditorPage() {
       setSaveState("saving");
       if (saveTimer.current) clearTimeout(saveTimer.current);
       const content = activeEditor.getJSON() as Record<string, unknown>;
+      const plainText = activeEditor.getText();
       saveTimer.current = setTimeout(() => {
         try {
-          const payload: StoredDocument = { content, updatedAt: new Date().toISOString() };
+          const now = new Date().toISOString();
+          const payload: StoredDocument = { content, updatedAt: now };
           window.localStorage.setItem(currentKey, JSON.stringify(payload));
+          const history = readRevisions(projectId, documentId);
+          const latest = history[history.length - 1];
+          const difference = latest
+            ? Math.abs(plainText.length - latest.plainText.length) +
+              [...plainText].filter((char, index) => char !== latest.plainText[index]).length
+            : plainText.length;
+          const shouldSnapshot = !latest || difference >= 120 ||
+            Date.now() - new Date(latest.createdAt).getTime() >= 30000;
+          if (shouldSnapshot) {
+            const revision: DocumentRevision = {
+              id: crypto.randomUUID(),
+              version: (latest?.version ?? 0) + 1,
+              content,
+              plainText,
+              createdAt: now,
+              summary: latest ? "Perubahan naskah tersimpan" : "Versi awal dokumen",
+              wordCount: countWords(plainText),
+            };
+            const nextHistory = [...history, revision].slice(-50);
+            window.localStorage.setItem(revisionKey(projectId, documentId), JSON.stringify(nextHistory));
+            setRevisions(nextHistory);
+          }
+          setLastSavedAt(now);
           setSaveState("saved");
         } catch {
           setSaveState("error");
