@@ -10,7 +10,8 @@ import {
 import {
   orderProjectDocuments, projectTypeLabel, readProjects, writeProjects,
   type AcademicProject, type ProjectDocument
-} from "@/lib/projects";\nimport { readLiterature, writeLiterature, readResearchBrief, writeResearchBrief, sourceTypeLabel, type LiteratureSource, type ResearchBrief } from "@/lib/research-context";
+} from "@/lib/projects";
+import { readLiterature, writeLiterature, readResearchBrief, writeResearchBrief, sourceTypeLabel, type LiteratureSource, type ResearchBrief } from "@/lib/research-context";
 
 export default function ProjectDetailPage() {
   const params = useParams<{ projectId: string }>();
