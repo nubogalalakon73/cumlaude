@@ -129,3 +129,11 @@ Import repository ini di Vercel dengan pengaturan:
 - Output Directory: default Next.js.
 
 Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyata. Masukkan data faktual hanya setelah diverifikasi dan memperoleh izin yang diperlukan.
+
+
+### Claim Audit (M4.2)
+
+- Claim Audit analyzes up to 20 claims from the Evidence Matrix and retrieves relevant PDF pages for each claim using the existing lexical page search.
+- The report distinguishes directly supported, partially supported, not found, potentially contradictory, and not assessable claims; it must explain reasoning and cite exact filename/PDF page when available.
+- The audit report is advisory. It does not alter the author's recorded status in the Evidence Matrix. The author must verify every cited page in the original PDF.
+- Retrieval remains lexical, so query wording and extracted PDF text affect which pages are considered. A missing match is not proof that a claim is false.
