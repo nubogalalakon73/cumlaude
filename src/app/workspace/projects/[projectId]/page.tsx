@@ -10,7 +10,7 @@ import {
 import {
   orderProjectDocuments, projectTypeLabel, readProjects, writeProjects,
   type AcademicProject, type ProjectDocument
-} from "@/lib/projects";
+} from "@/lib/projects";\nimport { readLiterature, writeLiterature, readResearchBrief, writeResearchBrief, sourceTypeLabel, type LiteratureSource, type ResearchBrief } from "@/lib/research-context";
 
 export default function ProjectDetailPage() {
   const params = useParams<{ projectId: string }>();
@@ -18,7 +18,7 @@ export default function ProjectDetailPage() {
   const [ready, setReady] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newParent, setNewParent] = useState<string | null>(null);
-  const [showAdd, setShowAdd] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);\n  const [sources, setSources] = useState<LiteratureSource[]>([]);\n  const [brief, setBrief] = useState<ResearchBrief>({ problem: "", objectives: "", questions: "", scope: "", approach: "", keywords: "", updatedAt: "" });\n  const [showSourceForm, setShowSourceForm] = useState(false);\n  const [sourceDraft, setSourceDraft] = useState({ title: "", authors: "", year: "", doi: "", url: "", sourceType: "journal" as LiteratureSource["sourceType"], notes: "", evidenceNotes: "" });\n  const [contextNotice, setContextNotice] = useState("");
 
   useEffect(() => {
     setProject(readProjects().find((item) => item.id === params.projectId) ?? null);
@@ -35,6 +35,52 @@ export default function ProjectDetailPage() {
     const all = readProjects().map((item) => item.id === next.id ? next : item);
     writeProjects(all);
     setProject({ ...next, documents: [...next.documents] });
+  }
+
+  function saveBrief() {
+    writeResearchBrief(params.projectId, brief);
+    setContextNotice("Research Brief tersimpan di browser ini.");
+    window.setTimeout(() => setContextNotice(""), 2500);
+  }
+
+  function addSource(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!sourceDraft.title.trim()) return;
+    const now = new Date().toISOString();
+    const source: LiteratureSource = {
+      ...sourceDraft,
+      id: crypto.randomUUID(),
+      title: sourceDraft.title.trim(),
+      authors: sourceDraft.authors.trim(),
+      year: sourceDraft.year.trim(),
+      doi: sourceDraft.doi.trim(),
+      url: sourceDraft.url.trim(),
+      notes: sourceDraft.notes.trim(),
+      evidenceNotes: sourceDraft.evidenceNotes.trim(),
+      verification: "unverified",
+      createdAt: now,
+      updatedAt: now,
+    };
+    const next = [source, ...sources];
+    writeLiterature(params.projectId, next);
+    setSources(next);
+    setSourceDraft({ title: "", authors: "", year: "", doi: "", url: "", sourceType: "journal", notes: "", evidenceNotes: "" });
+    setShowSourceForm(false);
+  }
+
+  function removeSource(sourceId: string) {
+    if (!window.confirm("Hapus sumber ini dari Literature Library?")) return;
+    const next = sources.filter((source) => source.id !== sourceId);
+    writeLiterature(params.projectId, next);
+    setSources(next);
+  }
+
+  function toggleSourceVerification(sourceId: string) {
+    const next = sources.map((source) => source.id === sourceId
+      ? { ...source, verification: source.verification === "checked" ? "unverified" as const : "checked" as const, updatedAt: new Date().toISOString() }
+      : source);
+    writeLiterature(params.projectId, next);
+    setSources(next);
   }
 
   function addDocument() {
@@ -119,6 +165,41 @@ export default function ProjectDetailPage() {
       </div>
       {project.researchQuestion && <div className="mt-5 rounded-xl bg-[#F7F9FC] p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[#47749B]">Fokus penelitian</p><p className="mt-2 text-xs leading-6 text-slate-700">{project.researchQuestion}</p></div>}
     </div>
+
+    <section className="mt-7 grid gap-5 xl:grid-cols-[1fr_1fr]">
+      <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5 md:p-6">
+        <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Research Context</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Research Brief</h2><p className="mt-1 text-[11px] leading-5 text-slate-500">Catat pijakan penelitian. Brief ini menjadi konteks eksplisit bagi AI, bukan pengganti proposal.</p></div><BookOpen size={19} className="text-[#819DBB]"/></div>
+        <div className="mt-4 space-y-3">
+          {([{key:"problem",label:"Masalah dan urgensi",placeholder:"Apa masalah utama dan mengapa perlu diteliti?"},{key:"objectives",label:"Tujuan penelitian",placeholder:"Apa yang hendak dicapai?"},{key:"questions",label:"Pertanyaan penelitian",placeholder:"Tuliskan pertanyaan utama dan turunannya."},{key:"scope",label:"Ruang lingkup dan batasan",placeholder:"Apa yang termasuk dan tidak termasuk?"},{key:"approach",label:"Pendekatan/metode sementara",placeholder:"Pendekatan, metode, objek, atau subjek yang direncanakan."},{key:"keywords",label:"Kata kunci",placeholder:"Pisahkan kata kunci dengan koma."}] as const).map((field) => <label key={field.key} className="block"><span className="mb-1.5 block text-[10px] font-semibold text-slate-600">{field.label}</span><textarea value={brief[field.key]} onChange={(event) => setBrief((current) => ({ ...current, [field.key]: event.target.value }))} rows={field.key === "problem" || field.key === "questions" ? 3 : 2} placeholder={field.placeholder} className="w-full resize-y rounded-lg border border-[#E1E8EF] px-3 py-2.5 text-[11px] leading-5 text-slate-700 outline-none focus:border-[#8FB4D6]"/></label>)}
+          <div className="flex items-center justify-between gap-2"><span className="text-[9px] text-slate-400">{brief.updatedAt ? `Terakhir disimpan ${new Date(brief.updatedAt).toLocaleString("id-ID")}` : "Belum disimpan"}</span><button type="button" onClick={saveBrief} className="rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white">Simpan Research Brief</button></div>
+          {contextNotice && <p role="status" className="text-[10px] text-emerald-700">{contextNotice}</p>}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5 md:p-6">
+        <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Literature Context</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Literature Library</h2><p className="mt-1 text-[11px] leading-5 text-slate-500">Sumber yang Anda masukkan sendiri. Status verifikasi adalah catatan manual, bukan validasi otomatis.</p></div><BookOpen size={19} className="text-[#819DBB]"/></div>
+        <div className="mt-4 flex items-center justify-between"><span className="text-[10px] text-slate-500">{sources.length} sumber tersimpan · {sources.filter((source) => source.verification === "checked").length} ditandai diperiksa</span><button type="button" onClick={() => setShowSourceForm((value) => !value)} className="inline-flex items-center gap-1 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-semibold text-[#1162AC]"><Plus size={12}/> Tambah sumber</button></div>
+        {showSourceForm && <form onSubmit={addSource} className="mt-3 space-y-2 rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-3">
+          <input required value={sourceDraft.title} onChange={(event) => setSourceDraft((d) => ({...d,title:event.target.value}))} placeholder="Judul sumber *" className="w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/>
+          <div className="grid grid-cols-2 gap-2"><input value={sourceDraft.authors} onChange={(event) => setSourceDraft((d) => ({...d,authors:event.target.value}))} placeholder="Penulis" className="min-w-0 rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/><input value={sourceDraft.year} onChange={(event) => setSourceDraft((d) => ({...d,year:event.target.value}))} placeholder="Tahun" className="min-w-0 rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/></div>
+          <div className="grid grid-cols-2 gap-2"><select value={sourceDraft.sourceType} onChange={(event) => setSourceDraft((d) => ({...d,sourceType:event.target.value as LiteratureSource["sourceType"]}))} className="min-w-0 rounded-lg border border-[#DCE4EC] bg-white px-2 py-2 text-[10px]"><option value="journal">Artikel jurnal</option><option value="book">Buku</option><option value="conference">Prosiding konferensi</option><option value="report">Laporan</option><option value="other">Lainnya</option></select><input value={sourceDraft.doi} onChange={(event) => setSourceDraft((d) => ({...d,doi:event.target.value}))} placeholder="DOI (opsional)" className="min-w-0 rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/></div>
+          <input value={sourceDraft.url} onChange={(event) => setSourceDraft((d) => ({...d,url:event.target.value}))} placeholder="URL sumber (opsional)" className="w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/>
+          <textarea value={sourceDraft.notes} onChange={(event) => setSourceDraft((d) => ({...d,notes:event.target.value}))} rows={2} placeholder="Catatan bibliografis atau ringkasan dari penulis" className="w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/>
+          <textarea value={sourceDraft.evidenceNotes} onChange={(event) => setSourceDraft((d) => ({...d,evidenceNotes:event.target.value}))} rows={2} placeholder="Evidence Notes: temuan, kutipan pendek, halaman, atau data penting" className="w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/>
+          <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowSourceForm(false)} className="rounded-lg px-3 py-2 text-[10px] text-slate-500">Batal</button><button type="submit" className="rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white">Simpan sumber</button></div>
+        </form>}
+        <div className="mt-3 max-h-[570px] space-y-2 overflow-y-auto">
+          {sources.length === 0 && <div className="rounded-xl border border-dashed border-[#D5E0E9] p-6 text-center text-[10px] leading-5 text-slate-400">Belum ada sumber. Tambahkan referensi dan catatan bukti yang sudah Anda periksa.</div>}
+          {sources.map((source) => <article key={source.id} className="rounded-xl border border-[#E5EAF0] p-3">
+            <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-[11px] font-semibold leading-5 text-slate-700">{source.title}</p><p className="mt-1 text-[9px] text-slate-400">{[source.authors,source.year,sourceTypeLabel(source.sourceType)].filter(Boolean).join(" · ")}</p></div><button type="button" onClick={() => removeSource(source.id)} aria-label="Hapus sumber" className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13}/></button></div>
+            {(source.doi || source.url) && <p className="mt-2 break-all text-[9px] text-[#47749B]">{source.doi ? `DOI: ${source.doi}` : source.url}</p>}
+            {source.notes && <p className="mt-2 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{source.notes}</p>}
+            {source.evidenceNotes && <div className="mt-2 rounded-lg bg-[#F7F9FC] p-2.5"><p className="text-[9px] font-semibold text-[#47749B]">Evidence Notes</p><p className="mt-1 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{source.evidenceNotes}</p></div>}
+            <div className="mt-2 flex items-center justify-between"><span className="text-[9px] text-slate-400">{source.verification === "checked" ? "Ditandai sudah diperiksa" : "Belum diperiksa"}</span><button type="button" onClick={() => toggleSourceVerification(source.id)} className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#1162AC]">{source.verification === "checked" ? <ShieldCheck size={11}/> : <BookmarkCheck size={11}/>} {source.verification === "checked" ? "Batalkan tanda" : "Tandai diperiksa"}</button></div>
+          </article>)}
+        </div>
+      </div>
+    </section>
 
     <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-base font-semibold text-[#172B3F]">Struktur dokumen</h2><p className="mt-1 text-xs text-slate-500">Atur urutan, nama bagian, dan subbagian naskah.</p></div>
