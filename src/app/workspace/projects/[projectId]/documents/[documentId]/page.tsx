@@ -298,6 +298,20 @@ export default function AcademicDocumentEditorPage() {
     if (tr.docChanged) editor.view.dispatch(tr);
   }
 
+  function refreshCitationLabels(style: CitationStyle) {
+    if (!editor) return;
+    const ids: string[] = [];
+    editor.state.doc.descendants((node) => { if (node.type.name === "citation" && node.attrs.sourceId && !ids.includes(node.attrs.sourceId)) ids.push(node.attrs.sourceId); });
+    const tr = editor.state.tr;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "citation" && node.attrs.sourceId) {
+        const source = literature.find((item) => item.id === node.attrs.sourceId);
+        if (source) tr.setNodeMarkup(pos, undefined, { ...node.attrs, label: formatInTextCitation(source, style, ids.indexOf(node.attrs.sourceId)) });
+      }
+    });
+    if (tr.docChanged) editor.view.dispatch(tr);
+  }
+
   function insertCitation() {
     if (!editor || !citationSourceId) return;
     const ids: string[] = [];
@@ -307,6 +321,7 @@ export default function AcademicDocumentEditorPage() {
     if (!source) return;
     const label = formatInTextCitation(source, citationStyle, ids.indexOf(citationSourceId));
     editor.chain().focus().insertContent({ type: "citation", attrs: { sourceId: source.id, label } }).run();
+    refreshCitationLabels(citationStyle);
   }
 
   function toggleDarkMode() {
