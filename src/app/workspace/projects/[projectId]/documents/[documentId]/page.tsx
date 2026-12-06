@@ -7,7 +7,7 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
-  ArrowLeft, Bold, BookOpen, Check, ChevronDown, Clock3, FileText, Heading1,
+  ArrowLeft, Bold, BookOpen, Check, ChevronDown, Clock3, FileText, Heading1, Calculator,
   Heading2, Italic, List, ListOrdered, MessageSquareText, PanelLeft, Quote,
   Redo2, Save, Sparkles, Undo2, History, RotateCcw, X, GitCompare
 } from "lucide-react";
@@ -15,6 +15,8 @@ import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicPro
 import { readLiterature, readResearchBrief } from "@/lib/research-context";
 import { GhostwriterPanel } from "@/components/workspace/ghostwriter-panel";
 import { ContextualAiMenu } from "@/components/workspace/contextual-ai-menu";
+import { FormulaDialog } from "@/components/workspace/formula-dialog";
+import { InlineMath, BlockMath } from "@/components/workspace/math-extension";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
 type StoredDocument = { content: Record<string, unknown>; updatedAt: string };
@@ -54,12 +56,15 @@ export default function AcademicDocumentEditorPage() {
   const [copilotLoading, setCopilotLoading] = useState(false);
   const [selectedText, setSelectedText] = useState("");
   const [selectedRange, setSelectedRange] = useState<{ from: number; to: number } | null>(null);
+  const [formulaOpen, setFormulaOpen] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentKey = useMemo(() => storageKey(projectId, documentId), [projectId, documentId]);
 
   const editor = useEditor({
     extensions: [
       StarterKit,
+      InlineMath,
+      BlockMath,
       Placeholder.configure({ placeholder: "Mulai menulis gagasan Anda di sini..." }),
     ],
     content: "",
@@ -327,6 +332,8 @@ export default function AcademicDocumentEditorPage() {
             <ToolbarButton editor={editor} label="Bullet list" active={!!editor?.isActive("bulletList")} command={() => editor?.chain().focus().toggleBulletList().run()}><List size={16}/></ToolbarButton>
             <ToolbarButton editor={editor} label="Numbered list" active={!!editor?.isActive("orderedList")} command={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered size={16}/></ToolbarButton>
             <ToolbarButton editor={editor} label="Block quote" active={!!editor?.isActive("blockquote")} command={() => editor?.chain().focus().toggleBlockquote().run()}><Quote size={15}/></ToolbarButton>
+            <span className="mx-1 h-5 w-px bg-slate-200"/>
+            <button type="button" onClick={() => setFormulaOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-medium text-slate-600 hover:bg-[#EAF2FA] hover:text-[#1162AC]" title="Sisipkan rumus LaTeX"><Calculator size={14}/> Rumus</button>
           </div>
           {selectedText && project && document && <ContextualAiMenu editor={editor} project={project} document={document} projectId={projectId} selectedText={selectedText} selectedRange={selectedRange} />}
           <section className="min-h-[760px] border border-[#E3E8EE] bg-white px-6 py-10 shadow-[0_12px_35px_-28px_rgba(15,40,65,.35)] md:px-16 md:py-14">
@@ -376,6 +383,7 @@ export default function AcademicDocumentEditorPage() {
       </section>
     </div>}
 
+    <FormulaDialog editor={editor} open={formulaOpen} onClose={() => setFormulaOpen(false)}/>
     <footer className="flex h-8 shrink-0 items-center justify-between border-t border-[#E2E8EF] bg-white px-4 text-[9px] text-slate-400"><span className="inline-flex items-center gap-1.5"><BookOpen size={11}/> Cumlaude Academic Writing Studio</span><span>Human-in-the-loop · {wordCount} kata</span></footer>
   </div>;
 }
