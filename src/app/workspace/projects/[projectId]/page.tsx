@@ -13,7 +13,7 @@ import {
 } from "@/lib/projects";
 import { readLiterature, writeLiterature, readResearchBrief, writeResearchBrief, sourceTypeLabel, type LiteratureSource, type ResearchBrief } from "@/lib/research-context";
 import { citationStyleOptions, formatReference, readCitationStyle, writeCitationStyle, type CitationStyle } from "@/lib/citations";
-import { savePdfRecord, readPdfRecord, deletePdfRecord, type ExtractedPdfPage } from "@/lib/pdf-library";
+import { savePdfRecord, readPdfRecord, deletePdfRecord, searchPdfEvidence, formatEvidenceContext, type ExtractedPdfPage, type EvidenceHit } from "@/lib/pdf-library";
 import { parseRis, parseBibTeX } from "@/lib/citation-import";
 
 export default function ProjectDetailPage() {
@@ -42,6 +42,12 @@ export default function ProjectDetailPage() {
   const [citationFile, setCitationFile] = useState<File | null>(null);
   const [citationImportNotice, setCitationImportNotice] = useState("");
   const [citationImportError, setCitationImportError] = useState("");
+  const [evidenceQuery, setEvidenceQuery] = useState("");
+  const [evidenceHits, setEvidenceHits] = useState<EvidenceHit[]>([]);
+  const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [evidenceError, setEvidenceError] = useState("");
+  const [libraryAnswer, setLibraryAnswer] = useState("");
+  const [askingLibrary, setAskingLibrary] = useState(false);
 
 
   useEffect(() => {
@@ -178,6 +184,56 @@ export default function ProjectDetailPage() {
     } catch (error) {
       setPdfError(error instanceof Error ? error.message : "PDF gagal diimpor.");
     } finally { setPdfImporting(false); }
+  }
+
+  async function searchEvidence(event?: React.FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    if (!evidenceQuery.trim() || evidenceLoading) return;
+    setEvidenceLoading(true); setEvidenceError(""); setEvidenceHits([]); setLibraryAnswer("");
+    try {
+      const hits = await searchPdfEvidence(params.projectId, evidenceQuery, 8);
+      setEvidenceHits(hits);
+      if (!hits.length) setEvidenceError("Tidak ditemukan kecocokan teks pada PDF yang sudah diekstrak. Periksa kata kunci atau status OCR dokumen.");
+    } catch (error) {
+      setEvidenceError(error instanceof Error ? error.message : "Indeks bukti tidak dapat dibaca.");
+    } finally { setEvidenceLoading(false); }
+  }
+
+  async function openEvidencePage(hit: EvidenceHit) {
+    try {
+      const record = await readPdfRecord(hit.recordId);
+      if (!record) throw new Error("PDF tidak ditemukan di penyimpanan browser ini.");
+      const url = URL.createObjectURL(record.blob);
+      window.open(url + "#page=" + hit.pageNumber, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      setEvidenceError(error instanceof Error ? error.message : "Halaman PDF tidak dapat dibuka.");
+    }
+  }
+
+  async function askLibrary() {
+    if (!evidenceQuery.trim() || !evidenceHits.length || askingLibrary) return;
+    setAskingLibrary(true); setEvidenceError(""); setLibraryAnswer("");
+    try {
+      const response = await fetch("/api/copilot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "Tanya Pustaka",
+          instruction: "Pertanyaan penulis: " + evidenceQuery.trim() + "\nJawab hanya dari bukti halaman yang disediakan. Sertakan rujukan [nama file, hlm. X] pada setiap poin faktual.",
+          project: { title: project?.title, type: project?.type, field: project?.field, institution: project?.institution, researchQuestion: project?.researchQuestion, author: project?.author, supervisor: project?.supervisor, academicLevel: project?.academicLevel, chapterCount: project?.chapterCount, guidelineRaw: project?.guidelineRaw, structureSource: project?.structureSource },
+          document: { title: "Tanya Pustaka", content: "" },
+          researchBrief: brief,
+          literatureSources: sources.map(({ title, authors, year, doi, sourceType, notes, evidenceNotes, verification }) => ({ title, authors, year, doi, sourceType, notes, evidenceNotes, verification })),
+          evidenceContext: formatEvidenceContext(evidenceHits),
+        }),
+      });
+      const data = await response.json() as { answer?: string; error?: string };
+      if (!response.ok) throw new Error(data.error || "Tanya Pustaka tidak dapat menjawab.");
+      setLibraryAnswer(data.answer || "");
+    } catch (error) {
+      setEvidenceError(error instanceof Error ? error.message : "Tanya Pustaka gagal dijalankan.");
+    } finally { setAskingLibrary(false); }
   }
 
   async function openImportedPdf(source: LiteratureSource) {
@@ -352,6 +408,17 @@ export default function ProjectDetailPage() {
       </div>
       {project.researchQuestion && <div className="mt-5 rounded-xl bg-[#F7F9FC] p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[#47749B]">Fokus penelitian</p><p className="mt-2 text-xs leading-6 text-slate-700">{project.researchQuestion}</p></div>}
     </div>
+
+    <section className="mt-7 rounded-2xl border border-[#DCE7F0] bg-white p-5 md:p-6">
+      <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Evidence Intelligence</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Evidence Index · Tanya Pustaka</h2><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">Cari isi PDF berdasarkan teks yang diekstrak per halaman. Pertanyaan AI hanya memakai halaman yang ditemukan dan wajib menyebut sumber serta nomor halaman.</p></div><FileSearch size={20} className="text-[#1162AC]"/></div>
+      <form onSubmit={searchEvidence} className="mt-4 flex flex-col gap-2 sm:flex-row"><input value={evidenceQuery} onChange={(event)=>setEvidenceQuery(event.target.value)} placeholder="Contoh: bagaimana penulis mendefinisikan literasi visual?" className="min-w-0 flex-1 rounded-xl border border-[#DCE4EC] px-3.5 py-3 text-xs outline-none focus:border-[#1162AC]"/><button type="submit" disabled={!evidenceQuery.trim()||evidenceLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1162AC] px-4 py-3 text-xs font-semibold text-white disabled:opacity-50">{evidenceLoading?"Menelusuri...":"Cari bukti"}</button></form>
+      {evidenceError&&<p role="status" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800">{evidenceError}</p>}
+      {evidenceHits.length>0&&<div className="mt-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-semibold text-slate-600">{evidenceHits.length} halaman relevan ditemukan</p><button type="button" onClick={askLibrary} disabled={askingLibrary} className="inline-flex items-center gap-1.5 rounded-lg bg-[#5B55A2] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><BookOpen size={12}/>{askingLibrary?"Menyusun jawaban...":"Tanyakan pada Pustaka"}</button></div>
+        <div className="mt-3 grid gap-2">{evidenceHits.map((hit,index)=><article key={hit.recordId+"-"+hit.pageNumber} className="rounded-xl border border-[#E5EAF0] bg-[#FAFBFD] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-semibold text-slate-700">{hit.fileName}</p><p className="mt-0.5 text-[9px] text-[#47749B]">Halaman PDF {hit.pageNumber} · Skor kecocokan {hit.score}</p></div><button type="button" onClick={()=>openEvidencePage(hit)} className="rounded-lg border border-[#C9D9E7] bg-white px-2.5 py-1.5 text-[9px] font-semibold text-[#1162AC]">Buka halaman</button></div><p className="mt-2 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{hit.text.slice(0,850)}{hit.text.length>850?"…":""}</p></article>)}</div>
+      </div>}
+      {libraryAnswer&&<div className="mt-4 rounded-xl border border-[#DAD8EE] bg-[#FAFAFE] p-4"><p className="text-[10px] font-bold uppercase tracking-wide text-[#5B55A2]">Jawaban Tanya Pustaka</p><div className="mt-2 whitespace-pre-wrap text-[11px] leading-6 text-slate-700">{libraryAnswer}</div><p className="mt-3 border-t border-[#E6E4F3] pt-2 text-[9px] leading-4 text-slate-400">Jawaban hanya berdasar cuplikan hasil pencarian. Periksa kembali halaman PDF asli sebelum mengutip.</p></div>}
+      <p className="mt-3 text-[9px] leading-4 text-slate-400">Indeks ini menggunakan pencocokan istilah sederhana, bukan pemahaman semantik. PDF pindai yang memerlukan OCR belum dapat ditelusuri sampai teksnya tersedia.</p>
+    </section>
 
     <section className="mt-7 grid gap-5 xl:grid-cols-[1fr_1fr]">
       <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5 md:p-6">
