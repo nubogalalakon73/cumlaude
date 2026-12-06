@@ -52,6 +52,20 @@ Setiap jalur menghasilkan struktur dokumen awal yang berbeda. Pengguna dapat men
 
 **Batasan versi saat ini:** penyimpanan masih lokal pada browser/perangkat yang sama. Belum ada autentikasi, sinkronisasi lintas perangkat, atau database. AI Copilot dan Ghostwriter menggunakan endpoint server `/api/copilot` dan OpenAI Responses API. Ghostwriter menyusun draf berdasarkan Research Brief, Literature Library, Evidence Notes, dan bagian aktif; hasilnya harus ditinjau dan dimasukkan secara eksplisit oleh penulis. Konfigurasikan `OPENAI_API_KEY`, `OPENAI_MODEL`, serta `OPENALEX_API_KEY` pada environment server, bukan pada variabel `NEXT_PUBLIC_*`. OpenAlex digunakan untuk penelusuran karya ilmiah dan lookup DOI. Hasil OpenAlex merupakan metadata indeks, bukan penilaian mutu atau jaminan bahwa isi artikel telah dibaca. Salin `.env.example` sebagai acuan. Endpoint memiliki pembatasan permintaan dasar, tetapi belum menggantikan autentikasi pengguna dan rate limiting terkelola. Jangan aktifkan kunci API pada deployment publik sebelum lapisan autentikasi, pembatasan biaya, dan kebijakan privasi siap. Konteks proyek, Research Brief, metadata Literature Library, Evidence Notes, isi bagian aktif, dan isi dokumen daftar pustaka lokal dikirim ke penyedia model saat Copilot dijalankan. Status sumber "diperiksa" merupakan penandaan manual oleh penulis, bukan verifikasi DOI atau validasi eksternal oleh sistem. Jangan kirim data penelitian sensitif atau data pribadi sebelum kontrol akses dan kebijakan pengelolaan data ditetapkan.
 
+## Academic Document Control
+
+Pembuatan proyek mendukung:
+- Skripsi dan tesis: jumlah BAB otomatis 5; disertasi: otomatis 6; pengguna dapat memilih 4, 5, atau 6 BAB.
+- Artikel, makalah, dan esai: struktur IMRaD berbahasa Indonesia tanpa label BAB.
+- Tempel pedoman kampus atau template jurnal: setiap baris menjadi bagian dengan nama, urutan, dan penomoran yang dipertahankan. Saat pedoman berisi teks, pemilih jumlah BAB dinonaktifkan.
+- Pedoman struktur disertakan sebagai instruksi eksplisit pada konteks AI Copilot/Ghostwriter.
+
+Writing Studio menyediakan gaya sitasi APA 7, Harvard generik, Chicago author-date, dan IEEE. Sitasi yang disisipkan menggunakan node dengan identitas sumber sehingga label sitasi dapat diperbarui saat gaya berubah; penomoran IEEE dihitung dari urutan kemunculan pertama pada dokumen proyek. Daftar referensi IEEE diurutkan menurut kemunculan sitasi yang tersimpan pada dokumen.
+
+Tombol Unduh menghasilkan Word (.docx) dan PDF untuk seluruh bagian proyek. Word menggunakan Times New Roman 12 pt, spasi 1,5, rata kiri-kanan, margin kiri/atas 4 cm dan kanan/bawah 3 cm, halaman baru untuk judul BAB, serta hanging indent pada entri daftar pustaka. Mode gelap tersedia pada Writing Studio dan preferensinya disimpan pada browser.
+
+Catatan: format sitasi merupakan formatter dasar untuk metadata yang tersedia, bukan implementasi seluruh variasi pedoman kampus/jurnal. Referensi yang tidak lengkap perlu diperiksa. PDF ekspor adalah hasil render teks dan belum mempertahankan semua elemen visual kompleks, tabel, gambar, atau rumus sebagai layout setara Word.
+
 ## Research Context Manager
 
 Setiap proyek memiliki Research Brief terstruktur (masalah/urgensi, tujuan, pertanyaan, ruang lingkup, pendekatan, kata kunci) dan Literature Library (judul, penulis, tahun, jenis sumber, DOI, URL, catatan, Evidence Notes). Sumber dapat ditandai sudah diperiksa oleh penulis atau belum diperiksa. Pencarian judul/kata kunci dan lookup DOI dilakukan melalui OpenAlex pada endpoint server `/api/openalex`. Hasil dapat ditambahkan ke Library dengan menyimpan OpenAlex ID. Penulis tetap perlu memeriksa metadata, isi sumber, dan Evidence Notes; hasil indeks bukan validasi kualitas atau bukti bahwa artikel mendukung klaim. Data disimpan lokal pada browser dengan kunci `cumlaude.research-brief.<projectId>.v1` dan `cumlaude.literature.<projectId>.v1`.
