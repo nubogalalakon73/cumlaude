@@ -6,9 +6,9 @@ import { ArrowLeft, ArrowRight, BookOpen, GraduationCap, Lightbulb, Microscope, 
 import { makeProject, projectTemplates, readProjects, writeProjects, type ProjectType } from "@/lib/projects";
 
 const types: {id:ProjectType;icon:typeof GraduationCap;label:string;desc:string}[]=[
- {id:"thesis",icon:GraduationCap,label:"Skripsi & Tesis",desc:"Untuk penelitian tugas akhir jenjang sarjana dan pascasarjana."},
- {id:"article",icon:Microscope,label:"Artikel Ilmiah",desc:"Untuk manuskrip jurnal, prosiding, dan publikasi ilmiah."},
- {id:"grant",icon:Lightbulb,label:"Proposal Hibah",desc:"Untuk proposal pendanaan penelitian dan program akademik."}
+ {id:"thesis",icon:GraduationCap,label:"Skripsi, Tesis & Disertasi",desc:"Untuk karya ilmiah akhir jenjang sarjana, magister, dan doktor."},
+ {id:"article",icon:Microscope,label:"Makalah & Jurnal Ilmiah",desc:"Untuk makalah akademik, prosiding, dan manuskrip jurnal."},
+ {id:"grant",icon:Lightbulb,label:"Proposal Hibah Kompetitif",desc:"Untuk pengajuan pendanaan riset melalui skema hibah kompetitif."}
 ];
 export default function NewProjectPage(){
  const router=useRouter();
