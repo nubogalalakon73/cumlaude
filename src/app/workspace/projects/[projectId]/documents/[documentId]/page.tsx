@@ -9,12 +9,12 @@ import Placeholder from "@tiptap/extension-placeholder";
 import {
   ArrowLeft, Bold, BookOpen, Check, ChevronDown, Clock3, FileText, Heading1,
   Heading2, Italic, List, ListOrdered, MessageSquareText, PanelLeft, Quote,
-  Redo2, Save, Sparkles, Undo2
+  Redo2, Save, Sparkles, Undo2, History, RotateCcw, X, GitCompare
 } from "lucide-react";
 import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
-type StoredDocument = { content: Record<string, unknown>; updatedAt: string };
+type StoredDocument = { content: Record<string, unknown>; updatedAt: string };\ntype DocumentRevision = { id: string; version: number; content: Record<string, unknown>; plainText: string; createdAt: string; summary: string; wordCount: number };\nconst revisionKey = (projectId: string, documentId: string) => `cumlaude.revisions.${projectId}.${documentId}`;\nfunction readRevisions(projectId: string, documentId: string): DocumentRevision[] {\n  try { return JSON.parse(window.localStorage.getItem(revisionKey(projectId, documentId)) || "[]") as DocumentRevision[]; } catch { return []; }\n}\nfunction countWords(value: string) { return value.trim() ? value.trim().split(/\\s+/).length : 0; }
 const storageKey = (projectId: string, documentId: string) => `cumlaude.document.${projectId}.${documentId}`;
 
 function ToolbarButton({ editor, command, active, label, children }: {
@@ -33,7 +33,7 @@ export default function AcademicDocumentEditorPage() {
   const [project, setProject] = useState<AcademicProject | null>(null);
   const [document, setDocument] = useState<ProjectDocument | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("loading");
-  const [wordCount, setWordCount] = useState(0);
+  const [wordCount, setWordCount] = useState(0);\n  const [revisions, setRevisions] = useState<DocumentRevision[]>([]);\n  const [historyOpen, setHistoryOpen] = useState(false);\n  const [selectedRevisionId, setSelectedRevisionId] = useState<string | null>(null);\n  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);\n  const editorRef = useRef<Editor | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentKey = useMemo(() => storageKey(projectId, documentId), [projectId, documentId]);
 
@@ -79,7 +79,7 @@ export default function AcademicDocumentEditorPage() {
       return;
     }
     try {
-      const raw = window.localStorage.getItem(storageKey(projectId, documentId));
+      setRevisions(readRevisions(projectId, documentId));\n      const raw = window.localStorage.getItem(storageKey(projectId, documentId));
       const stored = raw ? JSON.parse(raw) as StoredDocument : null;
       const initialContent = stored?.content ?? {
         type: "doc",
@@ -102,7 +102,7 @@ export default function AcademicDocumentEditorPage() {
     if (saveTimer.current) clearTimeout(saveTimer.current);
   }, []);
 
-  const saveLabel = saveState === "loading" ? "Memuat..." : saveState === "saving" ? "Menyimpan..." : saveState === "error" ? "Belum tersimpan" : "Tersimpan";
+  const saveLabel = saveState === "loading" ? "Memuat..." : saveState === "saving" ? "Menyimpan..." : saveState === "error" ? "Gagal menyimpan" : "Tersimpan";\n  const selectedRevision = revisions.find((revision) => revision.id === selectedRevisionId) ?? null;\n  const currentText = editor?.getText() ?? "";\n  const currentContent = editor?.getJSON() as Record<string, unknown> | undefined;\n  const currentWordCount = countWords(currentText);\n  const saveTimeLabel = lastSavedAt ? new Date(lastSavedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";\n\n  function restoreRevision(revision: DocumentRevision) {\n    if (!editor || !currentContent) return;\n    const confirmed = window.confirm(`Pulihkan versi ${revision.version}? Versi saat ini akan disimpan terlebih dahulu sebagai revisi baru.`);\n    if (!confirmed) return;\n    try {\n      const now = new Date().toISOString();\n      const history = readRevisions(projectId, documentId);\n      const latest = history[history.length - 1];\n      const currentSnapshot: DocumentRevision = { id: crypto.randomUUID(), version: (latest?.version ?? 0) + 1, content: currentContent, plainText: currentText, createdAt: now, summary: "Snapshot sebelum pemulihan versi", wordCount: currentWordCount };\n      const nextHistory = [...history, currentSnapshot].slice(-50);\n      window.localStorage.setItem(revisionKey(projectId, documentId), JSON.stringify(nextHistory));\n      setRevisions(nextHistory);\n      editor.commands.setContent(revision.content as never);\n      const restoredText = editor.getText();\n      const updatedAt = new Date().toISOString();\n      window.localStorage.setItem(currentKey, JSON.stringify({ content: revision.content, updatedAt }));\n      const restoredRevision: DocumentRevision = { id: crypto.randomUUID(), version: currentSnapshot.version + 1, content: revision.content, plainText: restoredText, createdAt: updatedAt, summary: `Dipulihkan dari versi ${revision.version}`, wordCount: countWords(restoredText) };\n      const finalHistory = [...nextHistory, restoredRevision].slice(-50);\n      window.localStorage.setItem(revisionKey(projectId, documentId), JSON.stringify(finalHistory));\n      setRevisions(finalHistory); setWordCount(countWords(restoredText)); setLastSavedAt(updatedAt); setSaveState("saved"); setSelectedRevisionId(null);\n    } catch { setSaveState("error"); }\n  }
   const saveIcon = saveState === "saving" ? <Clock3 size={13}/> : saveState === "error" ? <Save size={13}/> : <Check size={13}/>;
 
   if (saveState === "error" && (!project || !document)) {
@@ -123,7 +123,7 @@ export default function AcademicDocumentEditorPage() {
         <div className="min-w-0"><p className="truncate text-xs font-semibold text-[#172B3F]">{project?.title ?? "Memuat proyek..."}</p><p className="truncate text-[10px] text-slate-400">{document?.title ?? "Memuat dokumen..."}</p></div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <span className="hidden items-center gap-1.5 text-[10px] text-slate-400 sm:inline-flex">{saveIcon}{saveLabel}</span>
+        <span className="hidden items-center gap-1.5 text-[10px] text-slate-400 sm:inline-flex" title={lastSavedAt ? `Terakhir disimpan ${new Date(lastSavedAt).toLocaleString("id-ID")}` : saveLabel}>{saveIcon}{saveLabel}{saveTimeLabel ? ` · ${saveTimeLabel}` : ""}</span>\n        <button type="button" onClick={() => setHistoryOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-2.5 py-2 text-[10px] font-semibold text-slate-600 hover:border-[#B7CADD]"><History size={13}/> Riwayat <span className="rounded-full bg-[#F1F5F9] px-1.5 py-0.5 text-[9px]">{revisions.length}</span></button>
         <button type="button" disabled className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-semibold text-slate-400" title="Ekspor akan tersedia pada tahap berikutnya">Ekspor <ChevronDown size={13}/></button>
       </div>
     </header>
@@ -154,7 +154,7 @@ export default function AcademicDocumentEditorPage() {
           <section className="min-h-[760px] border border-[#E3E8EE] bg-white px-6 py-10 shadow-[0_12px_35px_-28px_rgba(15,40,65,.35)] md:px-16 md:py-14">
             <div className="mx-auto max-w-[650px]"><EditorContent editor={editor}/></div>
           </section>
-          <div className="flex items-center justify-between py-3 text-[10px] text-slate-400"><span>Draft · Penyimpanan lokal browser</span><span>{saveLabel}</span></div>
+          <div className="flex items-center justify-between py-3 text-[10px] text-slate-400"><span>Draft · Penyimpanan lokal browser · Riwayat maks. 50 versi</span><span>{saveLabel}</span></div>
         </div>
       </main>
 
@@ -168,6 +168,6 @@ export default function AcademicDocumentEditorPage() {
       </aside>
     </div>
 
-    <footer className="flex h-8 shrink-0 items-center justify-between border-t border-[#E2E8EF] bg-white px-4 text-[9px] text-slate-400"><span className="inline-flex items-center gap-1.5"><BookOpen size={11}/> Cumlaude Academic Writing Studio</span><span>Human-in-the-loop · {wordCount} kata</span></footer>
+    {historyOpen && <div className="fixed inset-0 z-[70] flex justify-end bg-slate-900/25" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>\n      <section className="flex h-full w-full max-w-[760px] flex-col overflow-hidden bg-white shadow-2xl">\n        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><p className="text-xs font-semibold text-[#172B3F]">Version History</p><p className="mt-1 text-[10px] text-slate-400">Snapshot otomatis dari perkembangan naskah</p></div><button onClick={() => setHistoryOpen(false)} aria-label="Tutup riwayat" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={17}/></button></header>\n        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[250px_minmax(0,1fr)]">\n          <div className="overflow-y-auto border-b border-slate-100 p-3 md:border-b-0 md:border-r">{revisions.length === 0 && <p className="p-4 text-xs leading-5 text-slate-400">Belum ada snapshot. Versi pertama akan dibuat setelah perubahan naskah tersimpan.</p>}{[...revisions].reverse().map((revision) => <button key={revision.id} onClick={() => setSelectedRevisionId(revision.id)} className={`mb-2 w-full rounded-xl border p-3 text-left transition ${selectedRevisionId === revision.id ? "border-[#8FB4D6] bg-[#F0F6FB]" : "border-[#E5EAF0] hover:bg-slate-50"}`}><div className="flex items-center justify-between"><span className="text-[11px] font-semibold text-slate-700">Versi {revision.version}</span><span className="text-[9px] text-slate-400">{new Date(revision.createdAt).toLocaleDateString("id-ID")}</span></div><p className="mt-1 text-[10px] text-slate-500">{revision.summary}</p><p className="mt-2 text-[9px] text-slate-400">{new Date(revision.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} · {revision.wordCount} kata</p></button>)}</div>\n          <div className="min-h-0 overflow-y-auto p-4 md:p-5">{selectedRevision ? <><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-semibold text-slate-700">Perbandingan versi {selectedRevision.version}</p><p className="mt-1 text-[10px] text-slate-400">Versi terpilih dibandingkan dengan isi editor saat ini.</p></div><button onClick={() => restoreRevision(selectedRevision)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white hover:bg-[#0D528F]"><RotateCcw size={12}/> Pulihkan versi ini</button></div><div className="mt-4 grid gap-3"><div className="rounded-xl border border-[#E5EAF0] p-3"><p className="text-[10px] font-semibold text-[#47749B]">VERSI {selectedRevision.version} · {selectedRevision.wordCount} KATA</p><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-sans text-[11px] leading-5 text-slate-600">{selectedRevision.plainText || "(Dokumen kosong)"}</pre></div><div className="rounded-xl border border-[#E5EAF0] p-3"><p className="text-[10px] font-semibold text-[#47749B]">VERSI SEKARANG · {currentWordCount} KATA</p><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-sans text-[11px] leading-5 text-slate-600">{currentText || "(Dokumen kosong)"}</pre></div></div></> : <div className="flex h-full min-h-64 flex-col items-center justify-center text-center"><GitCompare size={24} className="text-slate-300"/><p className="mt-3 text-xs font-semibold text-slate-600">Pilih versi untuk membandingkan</p><p className="mt-1 max-w-xs text-[10px] leading-5 text-slate-400">Isi versi lama dan isi dokumen saat ini akan ditampilkan berdampingan.</p></div>}</div>\n        </div>\n        <footer className="border-t border-slate-100 px-5 py-3 text-[9px] text-slate-400">Riwayat disimpan lokal pada browser ini. Maksimal 50 snapshot per dokumen.</footer>\n      </section>\n    </div>}\n\n    <footer className="flex h-8 shrink-0 items-center justify-between border-t border-[#E2E8EF] bg-white px-4 text-[9px] text-slate-400"><span className="inline-flex items-center gap-1.5"><BookOpen size={11}/> Cumlaude Academic Writing Studio</span><span>Human-in-the-loop · {wordCount} kata</span></footer>
   </div>;
 }
