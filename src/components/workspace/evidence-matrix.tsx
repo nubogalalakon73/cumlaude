@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, CircleAlert, Plus, Trash2, ScanSearch, LoaderCircle, FileDown, ClipboardCheck } from "lucide-react";
+import { Check, CircleAlert, Plus, Trash2, ScanSearch, LoaderCircle, FileDown, ClipboardCheck, ShieldCheck, ShieldAlert, RotateCcw } from "lucide-react";
 import { readEvidenceClaims, writeEvidenceClaims, type EvidenceClaim, type EvidenceClaimStatus } from "@/lib/evidence-matrix";
 import { formatEvidenceContext, searchPdfEvidence, type EvidenceHit } from "@/lib/pdf-library";
 
@@ -25,8 +25,18 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
   const [auditReport, setAuditReport] = useState("");
   const [auditEvidenceCount, setAuditEvidenceCount] = useState(0);
   const [readinessReport, setReadinessReport] = useState("");
+  const [gateChecks, setGateChecks] = useState([false, false, false]);
+  const [gateSavedAt, setGateSavedAt] = useState("");
 
-  useEffect(() => { setClaims(readEvidenceClaims(projectId)); setReady(true); }, [projectId]);
+  useEffect(() => {
+    setClaims(readEvidenceClaims(projectId));
+    try {
+      const saved = JSON.parse(localStorage.getItem(`cumlaude.integrity-gate.${projectId}.v1`) || "null") as { checks?: boolean[]; savedAt?: string } | null;
+      setGateChecks(saved?.checks?.length === 3 ? saved.checks : [false, false, false]);
+      setGateSavedAt(saved?.savedAt || "");
+    } catch { setGateChecks([false, false, false]); setGateSavedAt(""); }
+    setReady(true);
+  }, [projectId]);
   useEffect(() => { if (ready) writeEvidenceClaims(projectId, claims); }, [claims, projectId, ready]);
 
   const counts = useMemo(() => ({
@@ -60,6 +70,58 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
       sectionCount: sections.size,
     };
   }, [claims]);
+
+  const gateBlockers = useMemo(() => {
+    const items: string[] = [];
+    if (!claims.length) items.push("Belum ada klaim yang dicatat dalam Evidence Matrix.");
+    if (coverage.unlinked) items.push(`${coverage.unlinked} klaim belum ditautkan ke halaman PDF.`);
+    if (counts.unsupported) items.push(`${counts.unsupported} klaim masih berstatus belum didukung menurut penulis.`);
+    return items;
+  }, [claims.length, coverage.unlinked, counts.unsupported]);
+  const gateWarnings = useMemo(() => {
+    const items: string[] = [];
+    if (counts.partial) items.push(`${counts.partial} klaim masih berstatus bukti parsial.`);
+    if (coverage.topSourceShare >= 60) items.push(`Konsentrasi sumber teratas mencapai ${coverage.topSourceShare}%.`);
+    if (coverage.overlaps.length) items.push(`${coverage.overlaps.length} pasangan klaim memiliki kemiripan leksikal tinggi.`);
+    return items;
+  }, [counts.partial, coverage.topSourceShare, coverage.overlaps.length]);
+  const gateReady = Boolean(gateSavedAt) && gateChecks.every(Boolean) && gateBlockers.length === 0 && gateWarnings.length === 0;
+  const gateStatus = gateReady ? "Siap Ditinjau" : gateBlockers.length || !gateChecks.every(Boolean) ? "Belum Siap" : "Perlu Revisi";
+  const gateFingerprint = `${claims.map((item) => `${item.id}:${item.status}:${item.fileName}:${item.pageNumber}:${item.claim}:${item.section}:${item.evidenceNote}`).join("|")}`;
+
+  useEffect(() => {
+    if (!gateSavedAt) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(`cumlaude.integrity-gate.${projectId}.v1`) || "null") as { fingerprint?: string } | null;
+      if (!saved || saved.fingerprint !== gateFingerprint) {
+        localStorage.removeItem(`cumlaude.integrity-gate.${projectId}.v1`);
+        setGateSavedAt("");
+        setGateChecks([false, false, false]);
+      }
+    } catch {
+      localStorage.removeItem(`cumlaude.integrity-gate.${projectId}.v1`);
+      setGateSavedAt("");
+      setGateChecks([false, false, false]);
+    }
+  }, [gateFingerprint, gateSavedAt, projectId]);
+
+  function toggleGateCheck(index: number, checked: boolean) {
+    setGateChecks((current) => current.map((value, i) => i === index ? checked : value));
+    setGateSavedAt("");
+  }
+
+  function resetGateChecks() {
+    setGateChecks([false, false, false]);
+    setGateSavedAt("");
+    localStorage.removeItem(`cumlaude.integrity-gate.${projectId}.v1`);
+  }
+
+  function confirmIntegrityGate() {
+    if (!gateChecks.every(Boolean) || gateBlockers.length || gateWarnings.length) return;
+    const savedAt = new Date().toISOString();
+    localStorage.setItem(`cumlaude.integrity-gate.${projectId}.v1`, JSON.stringify({ checks: gateChecks, savedAt, fingerprint: gateFingerprint }));
+    setGateSavedAt(savedAt);
+  }
 
   function generateReadinessReport() {
     const now = new Date();
@@ -192,7 +254,7 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
 
   return <section className="mt-7 rounded-2xl border border-[#DCE7F0] bg-white p-5 md:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Evidence Intelligence · M4.4</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Evidence Matrix · Claim Traceability</h2><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">Petakan klaim naskah ke sumber dan halaman PDF. Status bukti ditetapkan penulis, bukan diputuskan otomatis oleh AI.</p></div>
+      <div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Evidence Intelligence · M4.5</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Evidence Matrix · Claim Traceability</h2><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">Petakan klaim naskah ke sumber dan halaman PDF. Status bukti ditetapkan penulis, bukan diputuskan otomatis oleh AI.</p></div>
       <div className="flex flex-wrap gap-1.5 text-[9px] font-semibold"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">{counts.supported} didukung</span><span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">{counts.partial} parsial</span><span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-700">{counts.unsupported} belum didukung</span></div>
     </div>
     <div className="mt-5 grid gap-3 md:grid-cols-3">
@@ -230,6 +292,20 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
       <button type="button" onClick={generateReadinessReport} disabled={!claims.length} className="rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50">Buat laporan kesiapan</button>
     </div>
     {readinessReport && <div className="mt-3 rounded-xl border border-[#DCE4EC] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold text-slate-700">Pratinjau laporan</p><button type="button" onClick={downloadReadinessReport} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[9px] font-semibold text-[#1162AC]"><FileDown size={12}/>Unduh Markdown</button></div><pre className="mt-3 max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#FAFBFD] p-3 text-[9px] leading-5 text-slate-600">{readinessReport}</pre><p className="mt-2 text-[9px] leading-4 text-slate-400">Laporan merupakan snapshot saat tombol ditekan. Buat ulang setelah memperbarui matriks agar isinya mengikuti data terbaru.</p></div>}
+    <div className="mt-4 rounded-xl border border-[#DCE4EC] p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2"><ShieldCheck size={17} className="mt-0.5 text-[#1162AC]"/><div><p className="text-[10px] font-bold text-slate-800">Research Integrity Gate · M4.5</p><p className="mt-0.5 text-[9px] leading-4 text-slate-500">Gerbang pemeriksaan internal sebelum naskah masuk tahap finalisasi. Bukan sertifikasi integritas atau validasi ilmiah.</p></div></div>
+        <span className={`rounded-full px-3 py-1.5 text-[10px] font-bold ${gateStatus === "Siap Ditinjau" ? "bg-emerald-50 text-emerald-700" : gateStatus === "Perlu Revisi" ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700"}`}>{gateStatus}</span>
+      </div>
+      {(gateBlockers.length > 0 || gateWarnings.length > 0) && <div className="mt-3 space-y-2">{gateBlockers.map((item, i) => <p key={`b${i}`} className="flex gap-2 rounded-lg bg-rose-50 px-3 py-2 text-[9px] leading-4 text-rose-700"><ShieldAlert size={12} className="mt-0.5 shrink-0"/>{item}</p>)}{gateWarnings.map((item, i) => <p key={`w${i}`} className="flex gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[9px] leading-4 text-amber-800"><CircleAlert size={12} className="mt-0.5 shrink-0"/>{item}</p>)}</div>}
+      <div className="mt-4"><p className="text-[10px] font-semibold text-slate-700">Konfirmasi peneliti</p><p className="mt-0.5 text-[9px] text-slate-400">Centang setelah pemeriksaan dilakukan secara manual.</p>
+        <div className="mt-2 space-y-2">
+          {["Saya telah membuka dan memeriksa konteks setiap halaman PDF yang ditautkan ke klaim.","Saya telah memeriksa metadata bibliografi dan kecocokan sitasi dengan sumber asli.","Saya telah meninjau seluruh klaim utama dalam naskah dan memasukkan klaim yang perlu dilacak ke matriks."] .map((label, index) => <label key={index} className="flex cursor-pointer items-start gap-2 rounded-lg bg-[#FAFBFD] p-2.5 text-[9px] leading-4 text-slate-600"><input type="checkbox" checked={gateChecks[index]} onChange={(e)=>toggleGateCheck(index,e.target.checked)} className="mt-0.5 accent-[#1162AC]"/><span>{label}</span></label>)}
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="text-[9px] text-slate-400">{gateSavedAt ? `Konfirmasi tersimpan ${new Date(gateSavedAt).toLocaleString("id-ID")}` : "Konfirmasi belum disimpan."}</p><div className="flex gap-2"><button type="button" onClick={resetGateChecks} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-2 text-[9px] font-semibold text-slate-600"><RotateCcw size={11}/>Reset</button><button type="button" onClick={confirmIntegrityGate} disabled={!gateChecks.every(Boolean) || gateBlockers.length > 0 || gateWarnings.length > 0} className="rounded-lg bg-[#1162AC] px-3 py-2 text-[9px] font-semibold text-white disabled:opacity-40">Konfirmasi pemeriksaan</button></div></div>
+      {gateReady && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-[9px] leading-4 text-emerald-800">Pemeriksaan internal selesai. Naskah berstatus Siap Ditinjau, bukan otomatis siap diterbitkan atau terbukti benar.</p>}
+    </div>
     <form onSubmit={addClaim} className="mt-4 grid gap-2 rounded-xl border border-[#E5EAF0] bg-[#FAFBFD] p-3">
       <label className="text-[10px] font-semibold text-slate-600">Klaim atau pernyataan yang perlu ditopang bukti<textarea value={claim} onChange={(e)=>setClaim(e.target.value)} required rows={2} placeholder="Tuliskan satu klaim yang akan digunakan dalam naskah..." className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] leading-5 outline-none focus:border-[#1162AC]"/></label>
       <div className="grid gap-2 sm:grid-cols-2"><label className="text-[10px] font-semibold text-slate-600">Bagian naskah<input value={section} onChange={(e)=>setSection(e.target.value)} placeholder="Contoh: BAB II · Tinjauan Pustaka" className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] outline-none focus:border-[#1162AC]"/></label><label className="text-[10px] font-semibold text-slate-600">Status bukti<select value={status} onChange={(e)=>setStatus(e.target.value as EvidenceClaimStatus)} className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px]"><option value="unsupported">Belum didukung</option><option value="partial">Bukti parsial</option><option value="supported">Didukung</option></select></label></div>
