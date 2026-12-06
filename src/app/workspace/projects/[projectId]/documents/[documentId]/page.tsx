@@ -11,7 +11,8 @@ import {
   Heading2, Italic, List, ListOrdered, MessageSquareText, PanelLeft, Quote,
   Redo2, Save, Sparkles, Undo2, History, RotateCcw, X, GitCompare
 } from "lucide-react";
-import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";\nimport { readLiterature, readResearchBrief } from "@/lib/research-context";
+import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
+import { readLiterature, readResearchBrief } from "@/lib/research-context";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
 type StoredDocument = { content: Record<string, unknown>; updatedAt: string };
