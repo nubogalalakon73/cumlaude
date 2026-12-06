@@ -28,6 +28,8 @@ export default function ProjectDetailPage() {
 
   useEffect(() => {
     setProject(readProjects().find((item) => item.id === params.projectId) ?? null);
+    setSources(readLiterature(params.projectId));
+    setBrief(readResearchBrief(params.projectId));
     setReady(true);
   }, [params.projectId]);
 
