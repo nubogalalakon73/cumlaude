@@ -198,6 +198,25 @@ export default function ProjectDetailPage() {
     writeCitationStyle(params.projectId, value);
   }
 
+  function citationOrder(sourceId: string) {
+    if (!project) return Number.MAX_SAFE_INTEGER;
+    const seen: string[] = [];
+    for (const doc of orderProjectDocuments(project.documents)) {
+      try {
+        const stored = JSON.parse(window.localStorage.getItem(`cumlaude.document.${project.id}.${doc.id}`) || "null") as { content?: unknown } | null;
+        const walk = (node: unknown) => {
+          if (!node || typeof node !== "object") return;
+          const value = node as { type?: string; attrs?: { sourceId?: string }; content?: unknown[] };
+          if (value.type === "citation" && value.attrs?.sourceId && !seen.includes(value.attrs.sourceId)) seen.push(value.attrs.sourceId);
+          (value.content || []).forEach(walk);
+        };
+        walk(stored?.content);
+      } catch { /* Ignore unreadable local document snapshots. */ }
+    }
+    const index = seen.indexOf(sourceId);
+    return index < 0 ? seen.length + sources.findIndex((item) => item.id === sourceId) : index;
+  }
+
   async function copyReference(source: LiteratureSource, index: number) {
     const text = formatReference(source, citationStyle, index);
     try {
@@ -389,14 +408,14 @@ export default function ProjectDetailPage() {
         </form>}
         <div className="mt-3 max-h-[570px] space-y-2 overflow-y-auto">
           {sources.length === 0 && <div className="rounded-xl border border-dashed border-[#D5E0E9] p-6 text-center text-[10px] leading-5 text-slate-400">Belum ada sumber. Tambahkan referensi dan catatan bukti yang sudah Anda periksa.</div>}
-          {sources.map((source) => <article key={source.id} className="rounded-xl border border-[#E5EAF0] p-3">
+          {(citationStyle === "ieee" ? [...sources].sort((a,b) => citationOrder(a.id)-citationOrder(b.id)) : sources).map((source) => <article key={source.id} className="rounded-xl border border-[#E5EAF0] p-3">
             <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-[11px] font-semibold leading-5 text-slate-700">{source.title}</p><p className="mt-1 text-[9px] text-slate-400">{[source.authors,source.year,sourceTypeLabel(source.sourceType)].filter(Boolean).join(" · ")}</p></div><button type="button" onClick={() => removeSource(source.id)} aria-label="Hapus sumber" className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13}/></button></div>
             {source.pdfRecordId && <div className="mt-2 flex flex-wrap items-center gap-2"><span className="rounded-md bg-[#EAF2FA] px-2 py-1 text-[9px] font-semibold text-[#1162AC]">PDF · {source.pdfPageCount} halaman</span><button type="button" onClick={() => openImportedPdf(source)} className="text-[9px] font-semibold text-[#1162AC]">Buka PDF</button><span className="text-[9px] text-slate-400">{source.pdfExtractionStatus === "extracted" ? "Teks diekstrak" : "Tidak ada teks terbaca"}</span></div>}
             {(source.doi || source.url) && <p className="mt-2 break-all text-[9px] text-[#47749B]">{source.doi ? `DOI: ${source.doi}` : source.url}</p>}
             {source.notes && <p className="mt-2 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{source.notes}</p>}
             {source.evidenceNotes && <div className="mt-2 rounded-lg bg-[#F7F9FC] p-2.5"><p className="text-[9px] font-semibold text-[#47749B]">Evidence Notes</p><p className="mt-1 whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{source.evidenceNotes}</p></div>}
             <div className="mt-2 flex items-center justify-between"><span className="text-[9px] text-slate-400">{source.verification === "checked" ? "Ditandai sudah diperiksa" : "Belum diperiksa"}</span><button type="button" onClick={() => toggleSourceVerification(source.id)} className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#1162AC]">{source.verification === "checked" ? <ShieldCheck size={11}/> : <BookmarkCheck size={11}/>} {source.verification === "checked" ? "Batalkan tanda" : "Tandai diperiksa"}</button></div>
-            <div className="mt-2 rounded-lg bg-[#F8FAFC] p-2.5"><p className="text-[9px] font-semibold text-slate-500">{citationStyleOptions.find((item) => item.value === citationStyle)?.label} · Pratinjau referensi</p><p className="mt-1 text-[9px] leading-4 text-slate-600">{formatReference(source, citationStyle, sources.findIndex((item) => item.id === source.id))}</p><button type="button" onClick={() => copyReference(source, sources.findIndex((item) => item.id === source.id))} className="mt-2 inline-flex items-center gap-1 text-[9px] font-semibold text-[#1162AC]"><Copy size={10}/> Salin referensi</button></div>
+            <div className="mt-2 rounded-lg bg-[#F8FAFC] p-2.5"><p className="text-[9px] font-semibold text-slate-500">{citationStyleOptions.find((item) => item.value === citationStyle)?.label} · Pratinjau referensi</p><p className="mt-1 text-[9px] leading-4 text-slate-600">{formatReference(source, citationStyle, citationStyle === "ieee" ? citationOrder(source.id) : sources.findIndex((item) => item.id === source.id))}</p><button type="button" onClick={() => copyReference(source, citationStyle === "ieee" ? citationOrder(source.id) : sources.findIndex((item) => item.id === source.id))} className="mt-2 inline-flex items-center gap-1 text-[9px] font-semibold text-[#1162AC]"><Copy size={10}/> Salin referensi</button></div>
           </article>)}
         </div>
       </div>
