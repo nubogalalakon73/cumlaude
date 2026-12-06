@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, GraduationCap, Lightbulb, Microscope, ShieldCheck } from "lucide-react";
 import { makeProject, projectTemplates, readProjects, writeProjects, type ProjectType } from "@/lib/projects";
@@ -11,9 +11,8 @@ const types: {id:ProjectType;icon:typeof GraduationCap;label:string;desc:string}
  {id:"grant",icon:Lightbulb,label:"Proposal Hibah",desc:"Untuk proposal pendanaan penelitian dan program akademik."}
 ];
 export default function NewProjectPage(){
- const router=useRouter();const params=useSearchParams();
- const initial=(["thesis","article","grant"].includes(params.get("type")||"")?params.get("type"):"thesis") as ProjectType;
- const [type,setType]=useState<ProjectType>(initial);
+ const router=useRouter();
+ const [type,setType]=useState<ProjectType>("thesis");
  const [title,setTitle]=useState("");const [field,setField]=useState("");const [institution,setInstitution]=useState("");
  const [author,setAuthor]=useState("");const [supervisor,setSupervisor]=useState("");const [question,setQuestion]=useState("");
  const [error,setError]=useState("");
