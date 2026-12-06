@@ -22,7 +22,7 @@ function mapWork(work: OpenAlexWork) {
   return {
     openalexId: work.id || "",
     title: work.display_name || "",
-    authors: (work.authorships || []).map((item) => item.author?.display_name).filter(Boolean).join(", "),
+    authors: (work.authorships || []).map((item) => item.author?.display_name).filter(Boolean).join("; "),
     year: work.publication_year ? String(work.publication_year) : "",
     doi: work.doi ? normalizeDoi(work.doi) : "",
     url: work.doi || work.id || "",
