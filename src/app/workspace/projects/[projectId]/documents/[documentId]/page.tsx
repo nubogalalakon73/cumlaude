@@ -346,23 +346,20 @@ export default function AcademicDocumentEditorPage() {
 
   function documentBlocks(content: Record<string, unknown>): Array<{ text: string; type: string; level?: number }> {
     const blocks: Array<{ text: string; type: string; level?: number }> = [];
+    const inlineText = (node: unknown): string => {
+      if (!node || typeof node !== "object") return "";
+      const value = node as { type?: string; text?: string; attrs?: Record<string, unknown>; content?: unknown[] };
+      if (value.type === "citation") return String(value.attrs?.label || "");
+      if (value.type === "inlineMath" || value.type === "blockMath") return String(value.attrs?.latex || "");
+      if (value.type === "text") return value.text || "";
+      return (value.content || []).map(inlineText).join("");
+    };
     const walk = (node: unknown) => {
       if (!node || typeof node !== "object") return;
-      const value = node as { type?: string; text?: string; attrs?: Record<string, unknown>; content?: unknown[] };
-      if (value.type === "paragraph" || value.type === "heading" || value.type === "blockquote" || value.type === "listItem") {
-        const text = (value.content || []).map((child) => {
-          if (!child || typeof child !== "object") return "";
-          const part = child as { text?: string; type?: string; attrs?: Record<string, unknown>; content?: unknown[] };
-          if (part.type === "citation") return String(part.attrs?.label || "");
-          if (part.type === "inlineMath" || part.type === "blockMath") return String(part.attrs?.latex || "");
-          return part.text || (part.content || []).map((nested) => {
-            const item = nested as { text?: string; attrs?: Record<string, unknown> };
-            return item.text || String(item.attrs?.label || "");
-          }).join("");
-        }).join("");
-        blocks.push({ text, type: value.type, level: Number(value.attrs?.level || 0) });
-      } else if (value.type === "text") {
-        blocks.push({ text: value.text || "", type: "paragraph" });
+      const value = node as { type?: string; attrs?: Record<string, unknown>; content?: unknown[] };
+      if (["paragraph", "heading", "blockquote", "listItem"].includes(value.type || "")) {
+        blocks.push({ text: inlineText(value), type: value.type || "paragraph", level: Number(value.attrs?.level || 0) });
+        return;
       }
       (value.content || []).forEach(walk);
     };
