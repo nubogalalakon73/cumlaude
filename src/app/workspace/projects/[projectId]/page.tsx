@@ -25,6 +25,12 @@ export default function ProjectDetailPage() {
   const [showSourceForm, setShowSourceForm] = useState(false);
   const [sourceDraft, setSourceDraft] = useState({ title: "", authors: "", year: "", doi: "", url: "", sourceType: "journal" as LiteratureSource["sourceType"], notes: "", evidenceNotes: "" });
   const [contextNotice, setContextNotice] = useState("");
+  const [openAlexQuery, setOpenAlexQuery] = useState("");
+  const [openAlexResults, setOpenAlexResults] = useState<Array<{openalexId:string;title:string;authors:string;year:string;doi:string;url:string;sourceType:LiteratureSource["sourceType"];journal:string;citedByCount:number;provider:string}>>([]);
+  const [openAlexLoading, setOpenAlexLoading] = useState(false);
+  const [openAlexError, setOpenAlexError] = useState("");
+  const [openAlexNotice, setOpenAlexNotice] = useState("");
+
 
   useEffect(() => {
     setProject(readProjects().find((item) => item.id === params.projectId) ?? null);
@@ -49,6 +55,39 @@ export default function ProjectDetailPage() {
     writeResearchBrief(params.projectId, brief);
     setContextNotice("Research Brief tersimpan di browser ini.");
     window.setTimeout(() => setContextNotice(""), 2500);
+  }
+
+  async function searchOpenAlex(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!openAlexQuery.trim() || openAlexLoading) return;
+    setOpenAlexLoading(true); setOpenAlexError(""); setOpenAlexNotice(""); setOpenAlexResults([]);
+    try {
+      const isDoi = /^(https?:\/\/doi\.org\/)?10\.\d{4,9}\//i.test(openAlexQuery.trim());
+      const response = await fetch("/api/openalex?" + (isDoi ? "doi=" : "q=") + encodeURIComponent(openAlexQuery.trim()));
+      const data = await response.json() as {results?: typeof openAlexResults; error?: string};
+      if (!response.ok) throw new Error(data.error || "Pencarian OpenAlex gagal.");
+      setOpenAlexResults(data.results || []);
+      if (!(data.results || []).length) setOpenAlexNotice("Tidak ditemukan rekaman yang cocok di OpenAlex.");
+    } catch (error) {
+      setOpenAlexError(error instanceof Error ? error.message : "Tidak dapat menghubungi OpenAlex.");
+    } finally { setOpenAlexLoading(false); }
+  }
+
+  function addOpenAlexSource(item: typeof openAlexResults[number]) {
+    if (sources.some((source) => source.openalexId === item.openalexId || (item.doi && source.doi.toLowerCase() === item.doi.toLowerCase()))) {
+      setOpenAlexNotice("Sumber ini sudah ada di Literature Library.");
+      return;
+    }
+    const now = new Date().toISOString();
+    const source: LiteratureSource = {
+      id: crypto.randomUUID(), openalexId: item.openalexId, title: item.title, authors: item.authors,
+      year: item.year, doi: item.doi, url: item.url, sourceType: item.sourceType,
+      notes: item.journal ? "Jurnal/sumber: " + item.journal : "", evidenceNotes: "",
+      verification: "unverified", createdAt: now, updatedAt: now,
+    };
+    const next = [source, ...sources];
+    writeLiterature(params.projectId, next); setSources(next);
+    setOpenAlexNotice("Sumber ditambahkan. Periksa metadata dan isi Evidence Notes sebelum menggunakannya sebagai bukti.");
   }
 
   function addSource(event: React.FormEvent<HTMLFormElement>) {
@@ -187,6 +226,14 @@ export default function ProjectDetailPage() {
       <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5 md:p-6">
         <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Literature Context</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Literature Library</h2><p className="mt-1 text-[11px] leading-5 text-slate-500">Sumber yang Anda masukkan sendiri. Status verifikasi adalah catatan manual, bukan validasi otomatis.</p></div><BookOpen size={19} className="text-[#819DBB]"/></div>
         <div className="mt-4 flex items-center justify-between"><span className="text-[10px] text-slate-500">{sources.length} sumber tersimpan · {sources.filter((source) => source.verification === "checked").length} ditandai diperiksa</span><button type="button" onClick={() => setShowSourceForm((value) => !value)} className="inline-flex items-center gap-1 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-semibold text-[#1162AC]"><Plus size={12}/> Tambah sumber</button></div>
+        <form onSubmit={searchOpenAlex} className="mt-3 rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-3">
+          <label className="block text-[10px] font-semibold text-slate-700">Telusuri OpenAlex</label>
+          <div className="mt-2 flex gap-2"><input value={openAlexQuery} onChange={(event) => setOpenAlexQuery(event.target.value)} placeholder="Kata kunci, judul, atau DOI..." className="min-w-0 flex-1 rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/><button type="submit" disabled={openAlexLoading || !openAlexQuery.trim()} className="rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50">{openAlexLoading ? "Mencari..." : "Cari"}</button></div>
+          <p className="mt-1.5 text-[9px] text-slate-400">Metadata bibliografis dari OpenAlex. Hasil pencarian bukan penilaian kualitas artikel.</p>
+          {openAlexError && <p role="alert" className="mt-2 text-[10px] text-rose-600">{openAlexError}</p>}
+          {openAlexNotice && <p role="status" className="mt-2 text-[10px] text-[#47749B]">{openAlexNotice}</p>}
+          {openAlexResults.length > 0 && <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">{openAlexResults.map((item) => <article key={item.openalexId} className="rounded-lg border border-[#E5EAF0] bg-white p-3"><p className="text-[10px] font-semibold leading-5 text-slate-700">{item.title}</p><p className="mt-1 text-[9px] leading-4 text-slate-500">{[item.authors,item.year,item.journal].filter(Boolean).join(" · ")}</p><p className="mt-1 text-[9px] text-slate-400">Sitasi terindeks: {item.citedByCount.toLocaleString("id-ID")} · OpenAlex</p><button type="button" onClick={() => addOpenAlexSource(item)} className="mt-2 rounded-lg border border-[#BFD2E3] px-2.5 py-1.5 text-[9px] font-semibold text-[#1162AC] hover:bg-[#F2F7FB]">Tambahkan ke Library</button></article>)}</div>}
+        </form>
         {showSourceForm && <form onSubmit={addSource} className="mt-3 space-y-2 rounded-xl border border-[#DCE4EC] bg-[#F8FAFC] p-3">
           <input required value={sourceDraft.title} onChange={(event) => setSourceDraft((d) => ({...d,title:event.target.value}))} placeholder="Judul sumber *" className="w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/>
           <div className="grid grid-cols-2 gap-2"><input value={sourceDraft.authors} onChange={(event) => setSourceDraft((d) => ({...d,authors:event.target.value}))} placeholder="Penulis" className="min-w-0 rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/><input value={sourceDraft.year} onChange={(event) => setSourceDraft((d) => ({...d,year:event.target.value}))} placeholder="Tahun" className="min-w-0 rounded-lg border border-[#DCE4EC] bg-white px-3 py-2 text-[10px]"/></div>
