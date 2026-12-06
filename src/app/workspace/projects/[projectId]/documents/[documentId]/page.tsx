@@ -340,6 +340,8 @@ export default function AcademicDocumentEditorPage() {
     setDarkMode((current) => {
       const next = !current;
       window.localStorage.setItem("cumlaude.dark-mode", String(next));
+      document.documentElement.classList.toggle("cumlaude-app-dark", next);
+      window.dispatchEvent(new Event("cumlaude-theme-change"));
       return next;
     });
   }
