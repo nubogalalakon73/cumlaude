@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -44,7 +44,6 @@ export default function AcademicDocumentEditorPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [selectedRevisionId, setSelectedRevisionId] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
-  const editorRef = useRef<Editor | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentKey = useMemo(() => storageKey(projectId, documentId), [projectId, documentId]);
 
@@ -133,7 +132,7 @@ export default function AcademicDocumentEditorPage() {
       const nextHistory = [...history, currentSnapshot].slice(-50);
       window.localStorage.setItem(revisionKey(projectId, documentId), JSON.stringify(nextHistory));
       setRevisions(nextHistory);
-      editor.commands.setContent(revision.content as never);
+      editor.commands.setContent(revision.content as never, false);
       const restoredText = editor.getText();
       const updatedAt = new Date().toISOString();
       window.localStorage.setItem(currentKey, JSON.stringify({ content: revision.content, updatedAt }));
