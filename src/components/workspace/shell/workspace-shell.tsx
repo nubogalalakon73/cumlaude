@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity, BookOpen, ChevronDown, CircleHelp, FileText, FolderKanban,
   GraduationCap, LayoutDashboard, Library, Menu, Microscope, PanelLeftClose,
-  PanelLeftOpen, Plus, Quote, Search, Settings, Sparkles, X, Bell, UserRound
+  PanelLeftOpen, Plus, Quote, Search, Settings, Sparkles, X, Bell, UserRound, Moon, Sun
 } from "lucide-react";
 
 const primaryNav = [
@@ -70,8 +70,18 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  useEffect(() => { setDarkMode(window.localStorage.getItem("cumlaude.dark-mode") === "true"); }, []);
+  function toggleTheme() {
+    setDarkMode((current) => {
+      const next = !current;
+      window.localStorage.setItem("cumlaude.dark-mode", String(next));
+      document.documentElement.classList.toggle("cumlaude-app-dark", next);
+      return next;
+    });
+  }
 
-  return <div className="min-h-screen bg-[#F7F9FC] text-[#17212B]">
+  return <div className={`min-h-screen ${darkMode ? "cumlaude-shell-dark bg-[#0B1220] text-slate-100" : "bg-[#F7F9FC] text-[#17212B]"}`}>
     <aside className={`fixed inset-y-0 left-0 z-40 hidden border-r border-[#E7ECF1] bg-white transition-[width] duration-200 lg:block ${collapsed ? "w-[76px]" : "w-[248px]"}`}>
       {collapsed ? <div className="flex h-full flex-col items-center bg-white py-4">
         <Link href="/workspace" className="grid h-9 w-9 place-items-center rounded-xl bg-[#1162AC] text-sm font-bold text-white">c.</Link>
@@ -94,6 +104,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           <div className="sm:hidden"><p className="text-sm font-semibold text-slate-800">Cumlaude AI</p><p className="text-[10px] text-slate-400">Academic Workspace</p></div>
         </div>
         <div className="flex items-center gap-1.5">
+          <button onClick={toggleTheme} aria-label={darkMode?"Mode terang":"Mode gelap"} className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100">{darkMode?<Sun size={18}/>:<Moon size={18}/>}</button>
           <button onClick={() => setSearchOpen(!searchOpen)} aria-label="Search workspace" className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100"><Search size={18}/></button>
           <button aria-label="Notifications" className="relative rounded-xl p-2.5 text-slate-500 hover:bg-slate-100"><Bell size={18}/><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#1162AC]"/></button>
           <button aria-label="User profile" className="ml-1 grid h-9 w-9 place-items-center rounded-full border border-[#DCE5ED] bg-[#F0F5FA] text-[#285E8D]"><UserRound size={17}/></button>
