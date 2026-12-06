@@ -85,7 +85,7 @@ export async function listPdfRecords(projectId: string): Promise<PdfLibraryRecor
 }
 
 function evidenceTerms(query: string) {
-  return [...new Set(query.toLowerCase().match(/[\\p{L}\\p{N}]{3,}/gu) || [])]
+  return [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [])]
     .filter((term) => !["yang", "dan", "dari", "untuk", "dengan", "pada", "dalam", "atau", "the", "and", "for", "with"].includes(term));
 }
 
