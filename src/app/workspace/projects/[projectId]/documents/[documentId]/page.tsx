@@ -134,9 +134,39 @@ export default function AcademicDocumentEditorPage() {
     }
   }, [projectId, documentId, editor]);
 
-  useEffect(() => () => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-  }, []);
+  useEffect(() => {
+    const flushPendingSave = () => {
+      if (!editor) return;
+      try {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        const now = new Date().toISOString();
+        const content = editor.getJSON() as Record<string, unknown>;
+        const plainText = editor.getText();
+        window.localStorage.setItem(currentKey, JSON.stringify({ content, updatedAt: now }));
+        const history = readRevisions(projectId, documentId);
+        const latest = history[history.length - 1];
+        if (!latest || latest.plainText !== plainText) {
+          const revision: DocumentRevision = {
+            id: crypto.randomUUID(),
+            version: (latest?.version ?? 0) + 1,
+            content,
+            plainText,
+            createdAt: now,
+            summary: "Snapshot saat meninggalkan dokumen",
+            wordCount: countWords(plainText),
+          };
+          window.localStorage.setItem(revisionKey(projectId, documentId), JSON.stringify([...history, revision].slice(-50)));
+        }
+      } catch {
+        // Browser storage may be unavailable or full; the visible save state remains authoritative.
+      }
+    };
+    window.addEventListener("pagehide", flushPendingSave);
+    return () => {
+      window.removeEventListener("pagehide", flushPendingSave);
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, [editor, currentKey, projectId, documentId]);
 
   const saveLabel = saveState === "loading" ? "Memuat..." : saveState === "saving" ? "Menyimpan..." : saveState === "error" ? "Gagal menyimpan" : "Tersimpan";
   const selectedRevision = revisions.find((revision) => revision.id === selectedRevisionId) ?? null;
