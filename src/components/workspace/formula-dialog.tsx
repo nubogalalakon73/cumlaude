@@ -24,9 +24,8 @@ export function FormulaDialog({ editor, open, onClose }: Props) {
   const [error, setError] = useState("");
   const preview = useMemo(() => {
     try {
-      setError("");
       return katex.renderToString(latex || "\\,", { throwOnError: true, displayMode: true, strict: "ignore" });
-    } catch (cause) {
+    } catch {
       return "";
     }
   }, [latex]);
