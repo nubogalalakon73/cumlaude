@@ -12,13 +12,12 @@ import {
   Redo2, Save, Sparkles, Undo2, History, RotateCcw, X, GitCompare
 } from "lucide-react";
 import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
-import { readLiterature, readResearchBrief } from "@/lib/research-context";
+import { readLiterature, readResearchBrief, type LiteratureSource } from "@/lib/research-context";
 import { GhostwriterPanel } from "@/components/workspace/ghostwriter-panel";
 import { ContextualAiMenu } from "@/components/workspace/contextual-ai-menu";
 import { FormulaDialog } from "@/components/workspace/formula-dialog";
 import { InlineMath, BlockMath } from "@/components/workspace/math-extension";
 import { AcademicCitation } from "@/components/workspace/citation-extension";
-import { readLiterature, type LiteratureSource } from "@/lib/research-context";
 import { citationStyleOptions, formatInTextCitation, readCitationStyle, writeCitationStyle, type CitationStyle } from "@/lib/citations";
 import { Document as WordDocument, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, PageBreak } from "docx";
 import { jsPDF } from "jspdf";
