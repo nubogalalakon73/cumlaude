@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { orderProjectDocuments, projectTypeLabel, readProjects, type AcademicProject, type ProjectDocument } from "@/lib/projects";
 import { readLiterature, readResearchBrief } from "@/lib/research-context";
+import { GhostwriterPanel } from "@/components/workspace/ghostwriter-panel";
 import { ContextualAiMenu } from "@/components/workspace/contextual-ai-menu";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
@@ -359,6 +360,7 @@ export default function AcademicDocumentEditorPage() {
             <ul className="mt-2 space-y-1.5 text-[9px] leading-4 text-slate-500"><li>• Research: metadata dan pertanyaan proyek.</li><li>• Literature: isi dokumen daftar pustaka lokal.</li><li>• Document: bagian aktif yang sedang ditulis.</li><li>• Author: penulis dan pembimbing/kolaborator.</li></ul>
           </div>
           <div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">Prinsip kerja</p><ul className="mt-2 space-y-2 text-[10px] leading-5 text-slate-500"><li>• Naskah asli tidak diganti otomatis.</li><li>• Saran AI harus ditinjau penulis.</li><li>• Sumber dan sitasi tidak boleh direka.</li></ul></div>
+        {project && document && <GhostwriterPanel editor={editor} project={project} document={document} projectId={projectId} />}
         </div>
       </aside>
     </div>
