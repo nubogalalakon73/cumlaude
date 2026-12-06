@@ -1,8 +1,8 @@
-# Cumlaude AI — Next.js App Router
+# Cumlaude AI
 
-Rebuild frontend berdasarkan inventaris ZIP referensi HTML, dengan copywriting Indonesia orisinal dan sistem visual Cumlaude AI.
+Aplikasi Cumlaude AI dibangun menggunakan Next.js App Router, TypeScript, React, dan Tailwind CSS v4.
 
-## Menjalankan
+## Menjalankan secara lokal
 
 ```bash
 npm install
@@ -18,9 +18,17 @@ npm run build
 npm start
 ```
 
-## Rute yang dibangun
+## Struktur aplikasi
 
-- `/` — landing page
+- `src/app/layout.tsx` — root layout dan metadata.
+- `src/app/page.tsx` — landing page.
+- `src/app/[...slug]/page.tsx` — halaman fitur, solusi, publikasi, institusi, ekstensi, blog, dan changelog.
+- `src/app/workspace/page.tsx` — editor demonstrasi.
+- `src/components` — header dan footer bersama.
+
+## Rute utama
+
+- `/`
 - `/fitur/autocomplete`
 - `/solusi/skripsi-tesis`
 - `/solusi/peneliti`
@@ -31,25 +39,21 @@ npm start
 - `/institusi`
 - `/ekstensi`
 - `/blog`
-- `/yang-baru`
-- `/yang-baru/[slug]` — lima catatan changelog
-- `/workspace` — editor contoh yang dipertahankan sebagai rute aplikasi
+- `/yang-baru` dan `/yang-baru/[slug]`
+- `/workspace`
 
-## Prinsip implementasi
+## Deployment ke Vercel
 
-- Next.js App Router + TypeScript + Tailwind CSS v4 (CSS global menggunakan `@import "tailwindcss"`).
-- Brand palette: primary `#1162AC`, secondary `#C4CFDB`, accent `#819DBB`, background `#FCFCFD`, text `#07090A`.
-- Navigasi fitur/solusi dan footer menggunakan rute internal.
-- Semua CTA utama menuju `/workspace`.
-- Demo produk dibuat sebagai komponen React interaktif, tanpa memuat runtime lama.
-- File HTML referensi dan bundel runtime lama tidak disertakan dalam paket aplikasi; implementasi berjalan dari komponen React/TypeScript hasil rekonstruksi.
+Import repository ini di Vercel. Gunakan pengaturan berikut:
 
-## Batas integrasi
+- Framework Preset: **Next.js**
+- Root Directory: **./** (root repository, jangan diarahkan ke `src`)
+- Build Command: `npm run build`
+- Install Command: `npm install`
+- Output Directory: biarkan default Next.js.
 
-Workspace adalah editor frontend demonstratif. Belum ada autentikasi, penyimpanan server, model AI, sistem sitasi, ekstensi browser yang dapat dipasang, maupun integrasi pembayaran. Hubungkan layanan backend sebelum mengiklankan fungsi tersebut sebagai fitur produksi.
+## Catatan status produk
 
-Konten galeri publikasi dan artikel blog adalah placeholder editorial/orisinal, bukan testimoni, statistik pengguna, atau bukti publikasi nyata. Masukkan hanya studi kasus, afiliasi, DOI, dan data yang telah mendapatkan verifikasi serta izin penggunaan.
+Workspace yang tersedia saat ini adalah demonstrasi editor frontend. Autentikasi, penyimpanan dokumen, integrasi model AI, sistem sitasi, ekstensi browser, dan pembayaran belum dihubungkan ke backend.
 
-## Uji rute
-
-Daftar rute tersedia di `routes.json`. Jalankan pengujian browser dengan Playwright setelah dependensi dan server aplikasi tersedia.
+Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyata. Masukkan data faktual hanya setelah diverifikasi dan memperoleh izin yang diperlukan.
