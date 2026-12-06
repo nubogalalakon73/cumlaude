@@ -43,7 +43,12 @@ export default function AcademicDocumentEditorPage() {
   const [revisions, setRevisions] = useState<DocumentRevision[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [selectedRevisionId, setSelectedRevisionId] = useState<string | null>(null);
-  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);\n  const [copilotMode, setCopilotMode] = useState("Kembangkan");\n  const [copilotInstruction, setCopilotInstruction] = useState("");\n  const [copilotAnswer, setCopilotAnswer] = useState("");\n  const [copilotError, setCopilotError] = useState("");\n  const [copilotLoading, setCopilotLoading] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [copilotMode, setCopilotMode] = useState("Kembangkan");
+  const [copilotInstruction, setCopilotInstruction] = useState("");
+  const [copilotAnswer, setCopilotAnswer] = useState("");
+  const [copilotError, setCopilotError] = useState("");
+  const [copilotLoading, setCopilotLoading] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentKey = useMemo(() => storageKey(projectId, documentId), [projectId, documentId]);
 
@@ -185,7 +190,9 @@ export default function AcademicDocumentEditorPage() {
           };
           return stored ? `[${item.title}] ${collectText(stored.content)}` : "";
         } catch { return ""; }
-      }).filter(Boolean).join("\\n\\n").slice(0, 5000);
+      }).filter(Boolean).join("\
+\
+").slice(0, 5000);
       const response = await fetch("/api/copilot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
