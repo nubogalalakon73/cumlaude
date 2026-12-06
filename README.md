@@ -155,3 +155,13 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 - Lists claims requiring follow-up and provides practical verification actions.
 - Offers an in-app preview and Markdown (.md) download. The report is a snapshot; regenerate it after editing the matrix.
 - It does not certify research readiness or assess overall scientific quality, validity, ethics, plagiarism, methodology, sample adequacy, or empirical truth. Coverage applies only to claims entered by the author.
+
+
+### Research Integrity Gate (M4.5)
+
+- Adds a deterministic pre-finalization gate to the Evidence Matrix with three states: Belum Siap, Perlu Revisi, and Siap Ditinjau.
+- Hard blockers: no recorded claims, claims without a linked PDF page, or claims still marked unsupported by the author.
+- Review warnings: partial-support claims, source concentration at or above 60%, or lexical claim-similarity pairs at or above the configured threshold.
+- Requires three explicit researcher attestations: review of linked PDF page context, bibliographic metadata/citation checks, and confirmation that key manuscript claims have been entered into the matrix.
+- Attestations are stored locally per project and bound to a fingerprint of the recorded claims. Changing claim text, section, evidence note, linked page, or author status invalidates the previous confirmation.
+- Siap Ditinjau is an internal workflow state only. It does not certify academic integrity, factual truth, methodology, ethics, plagiarism status, or publication readiness.
