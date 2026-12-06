@@ -17,6 +17,7 @@ import { savePdfRecord, readPdfRecord, deletePdfRecord, searchPdfEvidence, forma
 import { parseRis, parseBibTeX } from "@/lib/citation-import";
 import { EvidenceMatrix } from "@/components/workspace/evidence-matrix";
 import { ReviewWorkspace } from "@/components/workspace/review-workspace";
+import { CloudCollaboration } from "@/components/workspace/cloud-collaboration";
 
 export default function ProjectDetailPage() {
   const params = useParams<{ projectId: string }>();
@@ -424,6 +425,7 @@ export default function ProjectDetailPage() {
 
     <EvidenceMatrix projectId={params.projectId} hits={evidenceHits} />
     <ReviewWorkspace projectId={params.projectId} projectTitle={project.title} author={project.author} supervisor={project.supervisor} documents={orderedDocuments} />
+    <CloudCollaboration projectId={params.projectId} projectTitle={project.title} documents={orderedDocuments} />
 
     <section className="mt-7 grid gap-5 xl:grid-cols-[1fr_1fr]">
       <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5 md:p-6">
