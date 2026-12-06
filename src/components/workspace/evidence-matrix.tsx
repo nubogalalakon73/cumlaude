@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, CircleAlert, Plus, Trash2, ScanSearch, LoaderCircle } from "lucide-react";
+import { Check, CircleAlert, Plus, Trash2, ScanSearch, LoaderCircle, FileDown, ClipboardCheck } from "lucide-react";
 import { readEvidenceClaims, writeEvidenceClaims, type EvidenceClaim, type EvidenceClaimStatus } from "@/lib/evidence-matrix";
 import { formatEvidenceContext, searchPdfEvidence, type EvidenceHit } from "@/lib/pdf-library";
 
@@ -24,6 +24,7 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
   const [auditError, setAuditError] = useState("");
   const [auditReport, setAuditReport] = useState("");
   const [auditEvidenceCount, setAuditEvidenceCount] = useState(0);
+  const [readinessReport, setReadinessReport] = useState("");
 
   useEffect(() => { setClaims(readEvidenceClaims(projectId)); setReady(true); }, [projectId]);
   useEffect(() => { if (ready) writeEvidenceClaims(projectId, claims); }, [claims, projectId, ready]);
@@ -59,6 +60,80 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
       sectionCount: sections.size,
     };
   }, [claims]);
+
+  function generateReadinessReport() {
+    const now = new Date();
+    const dateLabel = now.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    const lines = [
+      "# Research Readiness Report",
+      "",
+      `Tanggal dibuat: ${dateLabel}`,
+      `Project ID: ${projectId}`,
+      "",
+      "> Laporan ini merangkum pencatatan Evidence Matrix. Ini bukan sertifikasi kelayakan, penilaian mutu ilmiah, atau validasi kebenaran penelitian.",
+      "",
+      "## 1. Ringkasan keterlacakan",
+      `- Klaim tercatat: ${claims.length}`,
+      `- Klaim tertaut ke halaman PDF: ${coverage.linked}`,
+      `- Klaim belum tertaut: ${coverage.unlinked}`,
+      `- Rasio keterlacakan pencatatan: ${coverage.ratio}%`,
+      `- Status menurut penulis: ${counts.supported} didukung; ${counts.partial} parsial; ${counts.unsupported} belum didukung`,
+      `- Dokumen PDF berbeda yang ditautkan: ${coverage.sources.length}`,
+      "",
+      "## 2. Klaim yang perlu ditindaklanjuti",
+      ...(claims.filter((item) => item.status !== "supported" || !item.fileName || item.pageNumber === null).length
+        ? claims.filter((item) => item.status !== "supported" || !item.fileName || item.pageNumber === null).map((item, index) => `${index + 1}. **${item.claim}**
+   - Bagian: ${item.section || "Belum ditentukan"}
+   - Status penulis: ${statusLabel[item.status]}
+   - Rujukan: ${item.fileName ? `${item.fileName}, PDF hlm. ${item.pageNumber}` : "Belum ditautkan"}
+   - Catatan: ${item.evidenceNote || "Belum ada catatan"}`)
+        : ["Tidak ada klaim berstatus parsial/belum didukung atau tanpa tautan pada matriks saat laporan dibuat."]),
+      "",
+      "## 3. Distribusi sumber",
+      ...(coverage.sources.length ? coverage.sources.map(([name, count]) => `- ${name}: ${count} klaim (${coverage.linked ? Math.round(count / coverage.linked * 100) : 0}% dari klaim tertaut)`) : ["Belum ada sumber PDF yang ditautkan."]),
+      coverage.topSourceShare >= 60 ? `- **Sinyal konsentrasi:** sumber teratas mencakup ${coverage.topSourceShare}% klaim tertaut. Periksa kecukupan dan keragaman sumber.` : "- Tidak ada sumber tunggal yang mencapai ambang peringatan konsentrasi 60%.",
+      "",
+      "## 4. Kemiripan klaim yang perlu diperiksa",
+      ...(coverage.overlaps.length ? coverage.overlaps.map((pair, index) => `${index + 1}. ${pair.first}
+   - Berpotensi mirip dengan: ${pair.second}
+   - Kemiripan leksikal: ${Math.round(pair.similarity * 100)}%`) : ["Tidak ada pasangan klaim yang melewati ambang kemiripan leksikal 60%. Ini tidak membuktikan bahwa seluruh klaim berbeda secara makna."]),
+      "",
+      "## 5. Rekomendasi tindak lanjut",
+      ...(claims.length === 0 ? ["- Masukkan klaim utama dari naskah ke Evidence Matrix sebelum menggunakan laporan kesiapan."] : []),
+      ...(coverage.unlinked ? [`- Tautkan ${coverage.unlinked} klaim yang belum memiliki rujukan halaman PDF dan catat bagian teks yang relevan.`] : []),
+      ...(counts.unsupported ? [`- Telusuri bukti primer untuk ${counts.unsupported} klaim yang penulis tandai belum didukung.`] : []),
+      ...(counts.partial ? [`- Periksa batasan dan kecukupan bukti pada ${counts.partial} klaim berstatus parsial.`] : []),
+      ...(coverage.topSourceShare >= 60 ? ["- Tambahkan atau tinjau sumber independen yang relevan; jangan menambah referensi hanya demi kuantitas."] : []),
+      ...(coverage.overlaps.length ? ["- Tinjau pasangan klaim yang mirip: gabungkan, bedakan ruang lingkup, atau jelaskan fungsi masing-masing."] : []),
+      "- Buka setiap halaman PDF asli dan pastikan konteks kutipan benar-benar mendukung klaim, bukan sekadar memuat kata yang sama.",
+      "- Periksa kelengkapan metadata bibliografi dan konsistensi sitasi sebelum finalisasi.",
+      "",
+      "## 6. Batas interpretasi",
+      "- Cakupan hanya menghitung klaim yang secara manual dicatat dalam Evidence Matrix, bukan seluruh klaim dalam manuskrip.",
+      "- Status didukung/parsial/belum didukung merupakan catatan penulis, bukan hasil verifikasi otomatis.",
+      "- Retrieval PDF menggunakan pencocokan leksikal. Halaman yang tidak ditemukan bukan bukti bahwa klaim salah.",
+      "- Kemiripan klaim dihitung dari kemiripan kata (Jaccard), bukan pemahaman semantik.",
+      "- Konsentrasi sumber adalah sinyal untuk pemeriksaan, bukan bukti bahwa sumber tidak kredibel.",
+      "- Laporan ini tidak memeriksa plagiarisme, validitas metode, kecukupan sampel, etika penelitian, atau kebenaran data empiris.",
+      "",
+      "---",
+      "Dihasilkan oleh Cumlaude · Evidence Intelligence"
+    ];
+    setReadinessReport(lines.join("\n"));
+  }
+
+  function downloadReadinessReport() {
+    if (!readinessReport) return;
+    const blob = new Blob([readinessReport], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `cumlaude-research-readiness-${new Date().toISOString().slice(0, 10)}.md`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
 
   function addClaim(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -117,7 +192,7 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
 
   return <section className="mt-7 rounded-2xl border border-[#DCE7F0] bg-white p-5 md:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Evidence Intelligence · M4.3</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Evidence Matrix · Claim Traceability</h2><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">Petakan klaim naskah ke sumber dan halaman PDF. Status bukti ditetapkan penulis, bukan diputuskan otomatis oleh AI.</p></div>
+      <div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#47749B]">Evidence Intelligence · M4.4</p><h2 className="mt-1 text-base font-semibold text-[#172B3F]">Evidence Matrix · Claim Traceability</h2><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">Petakan klaim naskah ke sumber dan halaman PDF. Status bukti ditetapkan penulis, bukan diputuskan otomatis oleh AI.</p></div>
       <div className="flex flex-wrap gap-1.5 text-[9px] font-semibold"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">{counts.supported} didukung</span><span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">{counts.partial} parsial</span><span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-700">{counts.unsupported} belum didukung</span></div>
     </div>
     <div className="mt-5 grid gap-3 md:grid-cols-3">
@@ -150,6 +225,11 @@ export function EvidenceMatrix({ projectId, hits }: { projectId: string; hits: E
       </div>
     </div>
     <p className="mt-3 rounded-lg bg-[#F3F6F9] px-3 py-2 text-[9px] leading-4 text-slate-500">Dashboard ini mengukur kelengkapan pencatatan klaim, bukan mutu atau kebenaran penelitian. Cakupan hanya berlaku pada klaim yang dimasukkan ke matriks. Konsentrasi sumber dan kemiripan klaim adalah sinyal untuk ditinjau, bukan vonis.</p>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCE7F0] bg-[#F7FAFC] p-3">
+      <div className="flex items-start gap-2"><ClipboardCheck size={16} className="mt-0.5 text-[#1162AC]"/><div><p className="text-[10px] font-semibold text-slate-700">Research Readiness Report · M4.4</p><p className="mt-0.5 text-[9px] leading-4 text-slate-500">Susun ringkasan kesiapan berdasarkan klaim, tautan PDF, distribusi sumber, dan sinyal pemeriksaan.</p></div></div>
+      <button type="button" onClick={generateReadinessReport} disabled={!claims.length} className="rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50">Buat laporan kesiapan</button>
+    </div>
+    {readinessReport && <div className="mt-3 rounded-xl border border-[#DCE4EC] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold text-slate-700">Pratinjau laporan</p><button type="button" onClick={downloadReadinessReport} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[9px] font-semibold text-[#1162AC]"><FileDown size={12}/>Unduh Markdown</button></div><pre className="mt-3 max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#FAFBFD] p-3 text-[9px] leading-5 text-slate-600">{readinessReport}</pre><p className="mt-2 text-[9px] leading-4 text-slate-400">Laporan merupakan snapshot saat tombol ditekan. Buat ulang setelah memperbarui matriks agar isinya mengikuti data terbaru.</p></div>}
     <form onSubmit={addClaim} className="mt-4 grid gap-2 rounded-xl border border-[#E5EAF0] bg-[#FAFBFD] p-3">
       <label className="text-[10px] font-semibold text-slate-600">Klaim atau pernyataan yang perlu ditopang bukti<textarea value={claim} onChange={(e)=>setClaim(e.target.value)} required rows={2} placeholder="Tuliskan satu klaim yang akan digunakan dalam naskah..." className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] leading-5 outline-none focus:border-[#1162AC]"/></label>
       <div className="grid gap-2 sm:grid-cols-2"><label className="text-[10px] font-semibold text-slate-600">Bagian naskah<input value={section} onChange={(e)=>setSection(e.target.value)} placeholder="Contoh: BAB II · Tinjauan Pustaka" className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px] outline-none focus:border-[#1162AC]"/></label><label className="text-[10px] font-semibold text-slate-600">Status bukti<select value={status} onChange={(e)=>setStatus(e.target.value as EvidenceClaimStatus)} className="mt-1.5 w-full rounded-lg border border-[#DCE4EC] bg-white px-3 py-2.5 text-[11px]"><option value="unsupported">Belum didukung</option><option value="partial">Bukti parsial</option><option value="supported">Didukung</option></select></label></div>
