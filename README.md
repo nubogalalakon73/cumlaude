@@ -29,6 +29,7 @@ npm start
 - `src/app/workspace/projects/new/page.tsx` — pembuatan proyek dan pemilihan template.
 - `src/app/workspace/projects/[projectId]/page.tsx` — detail proyek dan pengelolaan hierarki dokumen.
 - `src/lib/projects.ts` — model proyek, template, dan penyimpanan lokal.
+- `src/lib/research-context.ts` — Research Brief, Literature Library, Evidence Notes, dan status pemeriksaan sumber.
 - `src/app/workspace/projects/[projectId]/documents/[documentId]/page.tsx` — Academic Writing Studio berbasis Tiptap.
 - `src/components/workspace/shell/workspace-shell.tsx` — App Shell responsif.
 
@@ -42,7 +43,11 @@ Tersedia tiga jalur resmi:
 
 Setiap jalur menghasilkan struktur dokumen awal yang berbeda. Pengguna dapat menambah bagian dan subbagian, mengganti nama, mengurutkan bagian setingkat, menghapus bagian beserta turunannya, lalu membuka setiap bagian di Writing Studio. Metadata, struktur, dan isi dokumen disimpan pada browser menggunakan localStorage dengan kunci `cumlaude.projects.v1` dan `cumlaude.document.<projectId>.<documentId>`. Writing Studio menyimpan perubahan secara debounce, melakukan flush saat halaman ditinggalkan, membuat snapshot riwayat otomatis pada perubahan bermakna atau interval waktu, menyediakan perbandingan isi versi lama dengan versi sekarang, serta pemulihan versi yang tetap mempertahankan snapshot sebelum pemulihan. Riwayat dibatasi maksimal 50 snapshot per dokumen dan menggunakan kunci `cumlaude.revisions.<projectId>.<documentId>`.
 
-**Batasan versi saat ini:** penyimpanan masih lokal pada browser/perangkat yang sama. Belum ada autentikasi, sinkronisasi lintas perangkat, atau database. AI Copilot menggunakan endpoint server `/api/copilot` dan OpenAI Responses API. Konfigurasikan `OPENAI_API_KEY` serta `OPENAI_MODEL` pada environment server, bukan pada variabel `NEXT_PUBLIC_*`. Salin `.env.example` sebagai acuan. Endpoint memiliki pembatasan permintaan dasar, tetapi belum menggantikan autentikasi pengguna dan rate limiting terkelola. Jangan aktifkan kunci API pada deployment publik sebelum lapisan autentikasi, pembatasan biaya, dan kebijakan privasi siap. Konteks proyek, isi bagian aktif, dan isi dokumen daftar pustaka lokal dikirim ke penyedia model saat Copilot dijalankan. Jangan kirim data penelitian sensitif atau data pribadi sebelum kontrol akses dan kebijakan pengelolaan data ditetapkan.
+**Batasan versi saat ini:** penyimpanan masih lokal pada browser/perangkat yang sama. Belum ada autentikasi, sinkronisasi lintas perangkat, atau database. AI Copilot menggunakan endpoint server `/api/copilot` dan OpenAI Responses API. Konfigurasikan `OPENAI_API_KEY` serta `OPENAI_MODEL` pada environment server, bukan pada variabel `NEXT_PUBLIC_*`. Salin `.env.example` sebagai acuan. Endpoint memiliki pembatasan permintaan dasar, tetapi belum menggantikan autentikasi pengguna dan rate limiting terkelola. Jangan aktifkan kunci API pada deployment publik sebelum lapisan autentikasi, pembatasan biaya, dan kebijakan privasi siap. Konteks proyek, Research Brief, metadata Literature Library, Evidence Notes, isi bagian aktif, dan isi dokumen daftar pustaka lokal dikirim ke penyedia model saat Copilot dijalankan. Status sumber "diperiksa" merupakan penandaan manual oleh penulis, bukan verifikasi DOI atau validasi eksternal oleh sistem. Jangan kirim data penelitian sensitif atau data pribadi sebelum kontrol akses dan kebijakan pengelolaan data ditetapkan.
+
+## Research Context Manager
+
+Setiap proyek memiliki Research Brief terstruktur (masalah/urgensi, tujuan, pertanyaan, ruang lingkup, pendekatan, kata kunci) dan Literature Library (judul, penulis, tahun, jenis sumber, DOI, URL, catatan, Evidence Notes). Sumber dapat ditandai sudah diperiksa oleh penulis atau belum diperiksa. Sistem tidak melakukan resolusi DOI, pemeriksaan URL, atau validasi bibliografis otomatis. Data disimpan lokal pada browser dengan kunci `cumlaude.research-brief.<projectId>.v1` dan `cumlaude.literature.<projectId>.v1`.
 
 ## Rute utama
 
