@@ -395,7 +395,7 @@ export default function ProjectDetailPage() {
     commit({ ...project, documents: next });
   }
 
-  if (!ready) return <div className="rounded-2xl border border-[#E5EAF0] bg-white p-10 text-center text-sm text-slate-400">Memuat proyek...</div>;
+  if (!ready) return <div className="rounded-2xl border border-[#DDE7F0] bg-gradient-to-br from-white to-[#F8FAFC] shadow-[0_14px_38px_-34px_#173B5C80] p-10 text-center text-sm text-slate-400">Memuat proyek...</div>;
   if (!project) return <div className="rounded-2xl border border-[#E5EAF0] bg-white p-10 text-center"><h1 className="text-lg font-semibold text-[#172B3F]">Proyek tidak ditemukan</h1><p className="mt-2 text-xs text-slate-500">Pastikan proyek dibuat pada browser yang sama.</p><Link href="/workspace/projects" className="mt-4 inline-block text-xs font-semibold text-[#1162AC]">Kembali ke proyek</Link></div>;
 
   return <div className="mx-auto max-w-[1100px]">
