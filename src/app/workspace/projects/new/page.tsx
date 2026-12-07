@@ -71,11 +71,11 @@ export default function NewProjectPage(){
   },docs);
   const current=readProjects();writeProjects([project,...current]);router.push(`/workspace/projects/${project.id}`);
  }
- return <div className="mx-auto max-w-4xl">
+ return <div className="mx-auto max-w-4xl rounded-[26px] border border-[#E4EBF2] bg-gradient-to-b from-white to-[#F8FAFC] p-5 shadow-[0_20px_60px_-48px_#173B5C88] md:p-7">
   <Link href="/workspace/projects" className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-[#1162AC]"><ArrowLeft size={14}/> Semua proyek</Link>
   <div className="mt-5"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#47749B]">Project Manager · Langkah 01</p><h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#14283B] md:text-3xl">Buat proyek akademik</h1><p className="mt-2 text-sm leading-6 text-slate-500">Pilih jenis naskah, tingkat pendidikan, dan pedoman struktur yang akan menjadi acuan proyek.</p></div>
-  <form onSubmit={submit} className="mt-7 space-y-6">
-   <section className="rounded-2xl border border-[#E5EAF0] bg-white p-5 md:p-6"><div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EDF4FA] text-[#1162AC]"><BookOpen size={16}/></span><div><h2 className="text-sm font-semibold text-[#172B3F]">Pilih jalur akademik</h2><p className="mt-0.5 text-[11px] text-slate-400">Struktur awal mengikuti jenis karya ilmiah.</p></div></div>
+  <form onSubmit={submit} className="mt-6 space-y-5">
+   <section className="rounded-2xl border border-[#DDE7F0] bg-white/90 p-5 shadow-[0_12px_36px_-32px_#173B5C80] md:p-6"><div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EDF4FA] text-[#1162AC]"><BookOpen size={16}/></span><div><h2 className="text-sm font-semibold text-[#172B3F]">Pilih jalur akademik</h2><p className="mt-0.5 text-[11px] text-slate-400">Struktur awal mengikuti jenis karya ilmiah.</p></div></div>
     <div className="mt-4 grid gap-3 md:grid-cols-3">{types.map(t=>{const Icon=t.icon;const active=type===t.id;return <button type="button" key={t.id} onClick={()=>setType(t.id)} className={`rounded-xl border p-4 text-left transition ${active?"border-[#1162AC] bg-[#F2F7FC] ring-2 ring-[#1162AC]/10":"border-[#E5EAF0] hover:border-[#B7CADD]"}`}><span className={`grid h-9 w-9 place-items-center rounded-lg ${active?"bg-[#1162AC] text-white":"bg-[#EDF4FA] text-[#1162AC]"}`}><Icon size={17}/></span><span className="mt-3 block text-xs font-semibold text-[#172B3F]">{t.label}</span><span className="mt-1 block text-[10px] leading-5 text-slate-500">{t.desc}</span></button>})}</div>
    </section>
    {type==="thesis"&&<section className="rounded-2xl border border-[#E5EAF0] bg-white p-5 md:p-6">
