@@ -51,7 +51,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
   return <div className="flex h-full flex-col bg-white">
     <div className="flex h-[68px] items-center gap-3 border-b border-[#E9EEF3] px-5">
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#1162AC] text-sm font-bold text-white shadow-sm shadow-blue-900/15">c.</span>
-      <div className="min-w-0"><p className="text-[17px] font-bold tracking-[-.055em] text-[#152B40]">cumlaude<span className="text-[#1162AC]">.ai</span></p><p className="text-[10px] text-slate-400">Academic Workspace</p></div>
+      <div className="min-w-0"><p className="text-[17px] font-bold tracking-[-.055em] text-[#152B40]">cumlaude<span className="text-[#1162AC]">.ai</span></p><p className="text-[10px] text-slate-400">Research & Writing OS</p></div>
     </div>
     <div className="flex-1 overflow-y-auto px-3 py-6"><NavLinks pathname={pathname} onNavigate={onNavigate}/></div>
     <div className="border-t border-[#E9EEF3] p-3">
@@ -59,7 +59,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
       <Link href="/workspace/help" onClick={onNavigate} className="mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-50"><CircleHelp size={17}/> Help Center</Link>
       <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#F7F9FB] p-3">
         <div className="grid h-9 w-9 place-items-center rounded-full bg-[#DCE8F3] text-xs font-bold text-[#285E8D]">DS</div>
-        <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-slate-800">Academic user</p><p className="text-[10px] text-slate-400">Workspace account</p></div>
+        <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-slate-800">Academic user</p><p className="text-[10px] text-slate-400">Local workspace</p></div>
         <ChevronDown size={14} className="text-slate-400"/>
       </div>
     </div>
@@ -113,8 +113,8 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         </div>
         {searchOpen && <div className="absolute right-4 top-[58px] w-[min(420px,calc(100vw-32px))] rounded-2xl border border-[#E5EAF0] bg-white p-3 shadow-xl md:right-7"><div className="flex items-center gap-2"><Search size={16} className="text-slate-400"/><input autoFocus placeholder="Cari proyek atau dokumen..." className="w-full border-0 text-sm outline-none placeholder:text-slate-400"/></div><p className="mt-2 px-6 text-[10px] text-slate-400">Pencarian akan aktif setelah data proyek terhubung.</p></div>}
       </header>
-      <main className="mx-auto min-h-[calc(100vh-68px)] w-full max-w-[1600px] px-4 py-7 md:px-7 md:py-9 xl:px-9">{children}</main>
-      <footer className="border-t border-[#E9EEF3] bg-white px-5 py-3 text-center text-[10px] text-slate-400">Cumlaude AI · Scribere est cogitare</footer>
+      <main className="mx-auto min-h-[calc(100vh-68px)] w-full max-w-[1680px] px-4 py-7 md:px-8 md:py-9 xl:px-10">{children}</main>
+      <footer className="border-t border-[#E9EEF3] bg-white px-5 py-3 text-center text-[10px] text-slate-400">Cumlaude · Scribere est cogitare · Human-led research workspace</footer>
     </div>
   </div>;
 }

@@ -35,7 +35,7 @@ export default function LoginPage() {
         </form>
         {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-[10px] leading-5 text-emerald-800">{notice}</p>}
         {error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-[10px] leading-5 text-rose-700">{error}</p>}
-        <p className="mt-6 border-t border-slate-100 pt-4 text-[9px] leading-5 text-slate-400">Dengan masuk, akses proyek dan data review mengikuti peran serta kebijakan akses yang diterapkan pada database.</p>
+        <div className="mt-6 border-t border-slate-100 pt-4"><p className="text-[9px] leading-5 text-slate-400">Dengan masuk, akses proyek dan data review mengikuti kebijakan akses yang diterapkan pada database.</p><p className="mt-3 text-[10px] text-slate-500">Belum memiliki akun? <Link href="/register" className="font-semibold text-[#1162AC] hover:underline">Lihat informasi pendaftaran</Link></p></div>
       </section>
     </div>
   </main>;

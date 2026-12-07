@@ -2,6 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 const pages: Record<string, { eyebrow: string; title: string; description: string; points: string[] }> = {
+  "pricing": { eyebrow: "CUMlaude · PRICING", title: "Skema penggunaan sedang disiapkan.", description: "Halaman ini merupakan placeholder. Informasi paket, harga, batas penggunaan, dan ketentuan berlangganan akan diterbitkan setelah model layanan ditetapkan.", points: ["Rincian paket belum dipublikasikan", "Belum ada transaksi atau pembayaran aktif", "Informasi harga akan diperbarui melalui kanal resmi"] },
+  "email": { eyebrow: "CUMlaude · EMAIL", title: "Pusat komunikasi sedang disiapkan.", description: "Halaman email ini masih berupa placeholder. Notifikasi, email transaksional, dan preferensi komunikasi belum diaktifkan melalui halaman ini.", points: ["Belum ada pengaturan kampanye email", "Notifikasi mengikuti konfigurasi layanan yang tersedia", "Tidak ada pengiriman email dari halaman placeholder ini"] },
+  "fitur/research-context": { eyebrow: "FITUR · RESEARCH CONTEXT", title: "Konteks penelitian menjadi fondasi setiap keputusan.", description: "Research Brief menyimpan masalah, tujuan, pertanyaan, ruang lingkup, pendekatan, dan kata kunci. Literature Library mengelola sumber dan catatan proyek.", points: ["Research Brief per proyek", "Literature Library dengan metadata sumber", "Pencarian OpenAlex dan impor RIS/BibTeX"] },
+  "fitur/writing-studio": { eyebrow: "FITUR · WRITING STUDIO", title: "Ruang menulis yang menjaga struktur dan jejak perubahan.", description: "Writing Studio menggabungkan editor akademik, struktur dokumen, sitasi, ekspor, dan riwayat versi. Perubahan naskah tetap berada di tangan penulis.", points: ["Editor naskah dan struktur bab", "Sitasi dan ekspor DOCX/PDF", "Checkpoint dan pemulihan versi dokumen"] },
+  "fitur/evidence-intelligence": { eyebrow: "FITUR · EVIDENCE INTELLIGENCE", title: "Hubungkan klaim dengan sumber yang dapat diperiksa.", description: "PDF Evidence dan Evidence Matrix membantu menelusuri teks PDF per halaman, mencatat klaim, dan menautkan bukti. Hasil pencarian bukan validasi kebenaran.", points: ["Impor PDF dan ekstraksi teks per halaman", "Pencarian bukti dengan rujukan halaman", "Evidence Matrix dengan status pemeriksaan penulis"] },
+  "fitur/manuscript-audit": { eyebrow: "FITUR · MANUSCRIPT AUDIT", title: "Tinjau naskah melalui enam dimensi penelitian.", description: "Manuscript Audit menyusun temuan, alasan, dan rekomendasi untuk pertanyaan penelitian, literatur, desain, sampling, analisis, serta temuan dan implikasi.", points: ["Audit enam dimensi naskah", "Temuan dan rekomendasi yang dapat ditinjau", "Riwayat audit tersimpan pada proyek"] },
+  "fitur/revision-intelligence": { eyebrow: "FITUR · REVISION INTELLIGENCE", title: "Jadikan temuan sebagai pekerjaan revisi yang terlacak.", description: "Revision Intelligence membantu mengubah temuan audit menjadi tugas, menghubungkannya dengan bagian dokumen, dan membandingkan checkpoint dengan naskah terkini.", points: ["Revision Queue dan status tugas", "Tautan ke bagian naskah dan checkpoint", "Perbandingan versi untuk memeriksa perubahan"] },
+  "fitur/supervisor-review": { eyebrow: "FITUR · SUPERVISOR REVIEW", title: "Catatan bimbingan tetap terhubung dengan proses penulisan.", description: "Supervisor Review menyediakan catatan, respons penulis, status review, dan Review Pack untuk pertukaran manual. Catatan reviewer tidak mengubah naskah otomatis.", points: ["Catatan dan permintaan revisi", "Respons penulis dan status review", "Ekspor dan impor Review Pack"] },
+
   "fitur/autocomplete": {
     eyebrow: "FITUR CUMlaude AI",
     title: "Gagasan mengalir, tanpa kehilangan kendali atas tulisan.",
@@ -88,17 +97,17 @@ export default async function RoutePage({ params }: { params: Promise<{ slug: st
     points: ["Ringkasan perubahan", "Dampak terhadap alur penggunaan", "Catatan kompatibilitas jika diperlukan"]
   };
 
-  return <div className="mx-auto max-w-7xl px-5 py-20 md:py-28">
+  return <div className="relative isolate overflow-hidden bg-[#F6F9FC]"><div className="absolute -right-24 -top-28 h-96 w-96 rounded-full border border-[#DCE6EF]"/><div className="relative mx-auto max-w-7xl px-5 py-20 md:py-28">
     <div className="max-w-3xl">
-      <p className="text-xs font-bold tracking-[.18em] text-[#1162AC]">{content.eyebrow}</p>
-      <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight md:text-6xl">{content.title}</h1>
-      <p className="mt-7 text-lg leading-8 text-slate-600">{content.description}</p>
-      <div className="mt-10 grid gap-4 sm:grid-cols-2">
-        {content.points.map((point, index) => <div key={point} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span className="text-sm font-semibold text-[#819DBB]">0{index + 1}</span><p className="mt-3 font-medium">{point}</p></div>)}
+      <p className="text-[10px] font-extrabold tracking-[.2em] text-[#1162AC]">{content.eyebrow}</p>
+      <h1 className="mt-6 max-w-4xl text-[clamp(2.35rem,5vw,4.6rem)] font-semibold leading-[1.06] tracking-[-.055em] text-[#102F50]">{content.title}</h1>
+      <p className="mt-7 max-w-2xl text-[15px] leading-8 text-slate-600">{content.description}</p>
+      <div className="mt-14 grid gap-4 md:grid-cols-3">
+        {content.points.map((point, index) => <div key={point} className="min-h-[180px] rounded-2xl border border-[#E1E8EF] bg-white p-6 shadow-[0_16px_42px_-36px_#173B5C70]"><span className="text-[10px] font-extrabold tracking-[.16em] text-[#F04F24]">0{index + 1}</span><p className="mt-5 text-[14px] font-semibold leading-6 text-[#18334D]">{point}</p></div>)}
       </div>
       <div className="mt-12 flex flex-wrap gap-3">
-        <Link href="/workspace" className="rounded-full bg-[#1162AC] px-7 py-4 font-semibold text-white">Coba Sekarang ↗</Link>
-        <Link href="/" className="rounded-full border border-slate-300 px-7 py-4 font-semibold">Kembali ke beranda</Link>
+        <Link href="/workspace" className="rounded-full bg-[#F04F24] px-6 py-3.5 text-[12px] font-semibold text-white">Coba Sekarang ↗</Link>
+        <Link href="/" className="rounded-full border border-[#CBD8E4] bg-white px-6 py-3.5 text-[12px] font-semibold text-[#18334D]">Kembali ke beranda</Link>
       </div>
     </div>
   </div>;
