@@ -214,7 +214,7 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 ## M6 · Manuscript Audit Engine
 
 - Adds a six-dimension manuscript diagnosis: Research Question Quality; Literature Review & Theoretical Framework; Research Design & Methodology; Sampling & Data Collection; Data Analysis; and Findings & Implications.
-- The audit can inspect the whole manuscript or one selected document. It uses the document text available in browser storage together with the project Research Brief and Literature Library metadata.
+- The audit can inspect the whole manuscript or one selected document. It uses document text in browser storage, the project Research Brief, Literature Library metadata, Evidence Matrix claims, and lexical PDF page retrieval when matching evidence is available.
 - Findings are stored as a point-in-time local audit with dimension, criterion, severity, evidence excerpt (when available), rationale, recommendation, and associated document title.
 - The structured report is advisory. Missing manuscript sections are marked as not assessable rather than automatically treated as errors. The system does not award a quality score or issue an academic verdict.
 - Before running an audit, manuscript text and project context are sent to the configured AI provider through the server endpoint. Do not submit sensitive personal or research data without an appropriate privacy and access-control policy.
@@ -223,7 +223,7 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 
 - Findings from M6 can be converted manually into revision tasks. Authors can refine the task title, description, and associated manuscript section.
 - Revision Queue tracks Open, In Progress, Resolved, and Needs Review states, with a progress indicator based only on tasks manually marked Resolved.
-- Each task can link to a checkpoint from the Version History of its selected document. The task stores checkpoint metadata; the snapshot itself remains in the same browser's local storage.
+- Each task can link to a checkpoint from the Version History of its selected document and compare the saved checkpoint text with the current local draft side by side. The task stores checkpoint metadata; the snapshot itself remains in the same browser's local storage.
 - Authors continue to edit the manuscript in Writing Studio. Marking a task Resolved is a manual workflow action, not proof that the revision satisfies academic requirements.
 - Re-run M6 after revisions to create a new audit snapshot. M6 audit history and M7 tasks are stored locally per project and do not synchronize across devices or users.
 - The progress percentage measures task completion only. It is not a score of manuscript quality, research validity, academic integrity, or publication readiness.
