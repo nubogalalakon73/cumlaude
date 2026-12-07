@@ -114,8 +114,8 @@ export default function AcademicDocumentEditorPage() {
             ? Math.abs(plainText.length - latest.plainText.length) +
               [...plainText].filter((char, index) => char !== latest.plainText[index]).length
             : plainText.length;
-          const shouldSnapshot = !latest || difference >= 120 ||
-            Date.now() - new Date(latest.createdAt).getTime() >= 30000;
+          const shouldSnapshot = !latest || (plainText !== latest.plainText &&
+            (difference >= 120 || Date.now() - new Date(latest.createdAt).getTime() >= 5 * 60 * 1000));
           if (shouldSnapshot) {
             const revision: DocumentRevision = {
               id: crypto.randomUUID(),
@@ -435,6 +435,36 @@ export default function AcademicDocumentEditorPage() {
   const currentWordCount = countWords(currentText);
   const saveTimeLabel = lastSavedAt ? new Date(lastSavedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
 
+  function createManualCheckpoint() {
+    if (!editor) return;
+    const enteredLabel = window.prompt("Beri nama checkpoint ini:", "Checkpoint manual");
+    if (enteredLabel === null) return;
+    const label = enteredLabel.trim() || "Checkpoint manual";
+    try {
+      const now = new Date().toISOString();
+      const history = readRevisions(projectId, documentId);
+      const latest = history[history.length - 1];
+      const content = editor.getJSON() as Record<string, unknown>;
+      const plainText = editor.getText();
+      const revision: DocumentRevision = {
+        id: crypto.randomUUID(),
+        version: (latest?.version ?? 0) + 1,
+        content,
+        plainText,
+        createdAt: now,
+        summary: label.slice(0, 120),
+        wordCount: countWords(plainText),
+      };
+      const nextHistory = [...history, revision].slice(-50);
+      window.localStorage.setItem(revisionKey(projectId, documentId), JSON.stringify(nextHistory));
+      setRevisions(nextHistory);
+      setSelectedRevisionId(revision.id);
+      setHistoryOpen(true);
+    } catch {
+      setSaveState("error");
+    }
+  }
+
   function restoreRevision(revision: DocumentRevision) {
     if (!editor || !currentContent) return;
     const confirmed = window.confirm(`Pulihkan versi ${revision.version}? Versi saat ini akan disimpan terlebih dahulu sebagai revisi baru.`);
@@ -478,6 +508,7 @@ export default function AcademicDocumentEditorPage() {
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <span className="hidden items-center gap-1.5 text-[10px] text-slate-400 sm:inline-flex" title={lastSavedAt ? `Terakhir disimpan ${new Date(lastSavedAt).toLocaleString("id-ID")}` : saveLabel}>{saveIcon}{saveLabel}{saveTimeLabel ? ` · ${saveTimeLabel}` : ""}</span>
+        <button type="button" onClick={createManualCheckpoint} disabled={!editor} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-2.5 py-2 text-[10px] font-semibold text-slate-600 hover:border-[#B7CADD] disabled:opacity-40"><Save size={13}/> Simpan versi</button>
         <button type="button" onClick={() => setHistoryOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-2.5 py-2 text-[10px] font-semibold text-slate-600 hover:border-[#B7CADD]"><History size={13}/> Riwayat <span className="rounded-full bg-[#F1F5F9] px-1.5 py-0.5 text-[9px]">{revisions.length}</span></button>
         <button type="button" onClick={toggleDarkMode} aria-label={darkMode?"Mode terang":"Mode gelap"} className="rounded-lg border border-[#DCE4EC] p-2 text-slate-500"><>{darkMode?<Sun size={14}/>:<Moon size={14}/>}</></button><div className="relative"><button type="button" onClick={()=>setExportOpen((value)=>!value)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-semibold text-slate-600"><Download size={13}/> Unduh <ChevronDown size={13}/></button>{exportOpen&&<div className="absolute right-0 top-full z-50 mt-2 w-40 rounded-xl border border-[#DCE4EC] bg-white p-1.5 text-slate-700 shadow-xl"><button type="button" onClick={exportWord} className="block w-full rounded-lg px-3 py-2 text-left text-[11px] hover:bg-slate-50">Unduh Word (.docx)</button><button type="button" onClick={exportPdf} className="block w-full rounded-lg px-3 py-2 text-left text-[11px] hover:bg-slate-50">Unduh PDF</button></div>}</div>
       </div>
@@ -512,7 +543,7 @@ export default function AcademicDocumentEditorPage() {
           <section className="cumlaude-editor-paper min-h-[760px] border border-[#E3E8EE] bg-white px-6 py-10 shadow-[0_12px_35px_-28px_rgba(15,40,65,.35)] md:px-16 md:py-14">
             <div className="mx-auto max-w-[650px]"><EditorContent editor={editor}/></div>
           </section>
-          <div className="flex items-center justify-between py-3 text-[10px] text-slate-400"><span>Draft · Penyimpanan lokal browser · Riwayat maks. 50 versi</span><span>{saveLabel}</span></div>
+          <div className="flex items-center justify-between py-3 text-[10px] text-slate-400"><span>Draft · Penyimpanan lokal browser · Riwayat maks. 50 versi · checkpoint manual tersedia</span><span>{saveLabel}</span></div>
         </div>
       </main>
 
@@ -547,9 +578,9 @@ export default function AcademicDocumentEditorPage() {
 
     {historyOpen && <div className="fixed inset-0 z-[70] flex justify-end bg-slate-900/25" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
       <section className="flex h-full w-full max-w-[760px] flex-col overflow-hidden bg-white shadow-2xl">
-        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><p className="text-xs font-semibold text-[#172B3F]">Version History</p><p className="mt-1 text-[10px] text-slate-400">Snapshot otomatis dari perkembangan naskah</p></div><button onClick={() => setHistoryOpen(false)} aria-label="Tutup riwayat" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={17}/></button></header>
+        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><p className="text-xs font-semibold text-[#172B3F]">Version History</p><p className="mt-1 text-[10px] text-slate-400">Checkpoint manual dan snapshot otomatis dari perkembangan naskah</p></div><button onClick={() => setHistoryOpen(false)} aria-label="Tutup riwayat" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={17}/></button></header>
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[250px_minmax(0,1fr)]">
-          <div className="overflow-y-auto border-b border-slate-100 p-3 md:border-b-0 md:border-r">{revisions.length === 0 && <p className="p-4 text-xs leading-5 text-slate-400">Belum ada snapshot. Versi pertama akan dibuat setelah perubahan naskah tersimpan.</p>}{[...revisions].reverse().map((revision) => <button key={revision.id} onClick={() => setSelectedRevisionId(revision.id)} className={`mb-2 w-full rounded-xl border p-3 text-left transition ${selectedRevisionId === revision.id ? "border-[#8FB4D6] bg-[#F0F6FB]" : "border-[#E5EAF0] hover:bg-slate-50"}`}><div className="flex items-center justify-between"><span className="text-[11px] font-semibold text-slate-700">Versi {revision.version}</span><span className="text-[9px] text-slate-400">{new Date(revision.createdAt).toLocaleDateString("id-ID")}</span></div><p className="mt-1 text-[10px] text-slate-500">{revision.summary}</p><p className="mt-2 text-[9px] text-slate-400">{new Date(revision.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} · {revision.wordCount} kata</p></button>)}</div>
+          <div className="overflow-y-auto border-b border-slate-100 p-3 md:border-b-0 md:border-r">{revisions.length === 0 && <p className="p-4 text-xs leading-5 text-slate-400">Belum ada snapshot. Buat checkpoint melalui tombol Simpan versi, atau lanjutkan menulis untuk membuat snapshot otomatis.</p>}{[...revisions].reverse().map((revision) => <button key={revision.id} onClick={() => setSelectedRevisionId(revision.id)} className={`mb-2 w-full rounded-xl border p-3 text-left transition ${selectedRevisionId === revision.id ? "border-[#8FB4D6] bg-[#F0F6FB]" : "border-[#E5EAF0] hover:bg-slate-50"}`}><div className="flex items-center justify-between"><span className="text-[11px] font-semibold text-slate-700">Versi {revision.version}</span><span className="text-[9px] text-slate-400">{new Date(revision.createdAt).toLocaleDateString("id-ID")}</span></div><p className="mt-1 text-[10px] text-slate-500">{revision.summary}</p><p className="mt-2 text-[9px] text-slate-400">{new Date(revision.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} · {revision.wordCount} kata</p></button>)}</div>
           <div className="min-h-0 overflow-y-auto p-4 md:p-5">{selectedRevision ? <><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-semibold text-slate-700">Perbandingan versi {selectedRevision.version}</p><p className="mt-1 text-[10px] text-slate-400">Versi terpilih dibandingkan dengan isi editor saat ini.</p></div><button onClick={() => restoreRevision(selectedRevision)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white hover:bg-[#0D528F]"><RotateCcw size={12}/> Pulihkan versi ini</button></div><div className="mt-4 grid gap-3"><div className="rounded-xl border border-[#E5EAF0] p-3"><p className="text-[10px] font-semibold text-[#47749B]">VERSI {selectedRevision.version} · {selectedRevision.wordCount} KATA</p><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-sans text-[11px] leading-5 text-slate-600">{selectedRevision.plainText || "(Dokumen kosong)"}</pre></div><div className="rounded-xl border border-[#E5EAF0] p-3"><p className="text-[10px] font-semibold text-[#47749B]">VERSI SEKARANG · {currentWordCount} KATA</p><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-sans text-[11px] leading-5 text-slate-600">{currentText || "(Dokumen kosong)"}</pre></div></div></> : <div className="flex h-full min-h-64 flex-col items-center justify-center text-center"><GitCompare size={24} className="text-slate-300"/><p className="mt-3 text-xs font-semibold text-slate-600">Pilih versi untuk membandingkan</p><p className="mt-1 max-w-xs text-[10px] leading-5 text-slate-400">Isi versi lama dan isi dokumen saat ini akan ditampilkan berdampingan.</p></div>}</div>
         </div>
         <footer className="border-t border-slate-100 px-5 py-3 text-[9px] text-slate-400">Riwayat disimpan lokal pada browser ini. Maksimal 50 snapshot per dokumen.</footer>
