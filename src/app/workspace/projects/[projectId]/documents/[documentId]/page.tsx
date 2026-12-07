@@ -60,6 +60,8 @@ export default function AcademicDocumentEditorPage() {
   const [copilotLoading, setCopilotLoading] = useState(false);
   const [selectedText, setSelectedText] = useState("");
   const [selectedRange, setSelectedRange] = useState<{ from: number; to: number } | null>(null);
+  const [paragraphText, setParagraphText] = useState("");
+  const [paragraphRange, setParagraphRange] = useState<{ from: number; to: number } | null>(null);
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [literature, setLiterature] = useState<LiteratureSource[]>([]);
   const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa7");
@@ -87,13 +89,21 @@ export default function AcademicDocumentEditorPage() {
       },
     },
     onSelectionUpdate: ({ editor: activeEditor }) => {
-      const { from, to } = activeEditor.state.selection;
+      const { from, to, $from } = activeEditor.state.selection;
       if (from !== to) {
         setSelectedText(activeEditor.state.doc.textBetween(from, to, " ").trim());
         setSelectedRange({ from, to });
       } else {
         setSelectedText("");
         setSelectedRange(null);
+      }
+      const paragraph = $from.parent;
+      if (paragraph.type.name === "paragraph" && paragraph.textContent.trim()) {
+        setParagraphText(paragraph.textContent);
+        setParagraphRange({ from: $from.start(), to: $from.end() });
+      } else {
+        setParagraphText("");
+        setParagraphRange(null);
       }
     },
     onUpdate: ({ editor: activeEditor }) => {
@@ -539,7 +549,7 @@ export default function AcademicDocumentEditorPage() {
             <span className="mx-1 h-5 w-px bg-slate-200"/><select aria-label="Gaya sitasi" value={citationStyle} onChange={(event)=>changeCitationStyle(event.target.value as CitationStyle)} className="h-8 max-w-[95px] rounded-lg border border-[#E2E8EF] bg-white px-2 text-[10px] text-slate-600">{citationStyleOptions.map((style)=><option key={style.value} value={style.value}>{style.label}</option>)}</select><select aria-label="Pilih sumber untuk sitasi" value={citationSourceId} onChange={(event)=>setCitationSourceId(event.target.value)} className="h-8 max-w-[145px] rounded-lg border border-[#E2E8EF] bg-white px-2 text-[10px] text-slate-600"><option value="">Pilih sumber…</option>{literature.map((source)=><option key={source.id} value={source.id}>{source.authors.split(";")[0]||source.title} · {source.year||"n.d."}</option>)}</select><button type="button" disabled={!citationSourceId} onClick={insertCitation} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[10px] font-medium text-slate-600 hover:bg-[#EAF2FA] disabled:opacity-40"><Quote size={13}/> Sitasi</button><span className="mx-1 h-5 w-px bg-slate-200"/>
             <button type="button" onClick={() => setFormulaOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-medium text-slate-600 hover:bg-[#EAF2FA] hover:text-[#1162AC]" title="Sisipkan rumus LaTeX"><Calculator size={14}/> Rumus</button>
           </div>
-          {selectedText && project && document && <ContextualAiMenu editor={editor} project={project} document={document} projectId={projectId} selectedText={selectedText} selectedRange={selectedRange} />}
+          {(selectedText || paragraphText) && project && document && <ContextualAiMenu editor={editor} project={project} document={document} projectId={projectId} selectedText={selectedText} selectedRange={selectedRange} paragraphText={paragraphText} paragraphRange={paragraphRange} />}
           <section className="cumlaude-editor-paper min-h-[760px] border border-[#E3E8EE] bg-white px-6 py-10 shadow-[0_12px_35px_-28px_rgba(15,40,65,.35)] md:px-16 md:py-14">
             <div className="mx-auto max-w-[650px]"><EditorContent editor={editor}/></div>
           </section>
