@@ -101,3 +101,22 @@ button{cursor:pointer}
 .cumlaude-shell-dark select { background:#0f1a29 !important; border-color:#33465c !important; color:#e2e8f0 !important; }
 .cumlaude-shell-dark a:hover,
 .cumlaude-shell-dark button:hover { background-color:#1c2d42 !important; }
+
+
+/* Cumlaude visual system refresh */
+:root{--primary:#1162AC;--secondary:#C4CFDB;--accent:#819DBB;--background:#FCFCFD;--foreground:#07090A;--ink:#102F50;--line:#E3EAF0;--muted:#647789;--warm:#F04F24}
+body{background:#FCFCFD;color:#102338}
+::selection{background:#DCE9F5;color:#102F50}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#1162AC}
+.section-title{margin-top:1.15rem;max-width:680px;font-size:clamp(2rem,3.7vw,3.1rem);font-weight:650;line-height:1.12;letter-spacing:-.045em;color:#102F50}
+.feature-card{display:flex;min-height:255px;flex-direction:column;border:1px solid #E1E8EF;border-radius:20px;background:#fff;padding:25px;transition:transform .22s,border-color .22s,box-shadow .22s}
+.feature-card:hover{transform:translateY(-4px);border-color:#B8CDDF;box-shadow:0 22px 48px -34px #173B5C66}
+.feature-icon{display:grid;width:44px;height:44px;place-items:center;border-radius:13px;background:#EDF4FA;color:#1162AC}
+.feature-index{font-size:10px;font-weight:700;letter-spacing:.16em;color:#A4B4C3}
+.feature-tag{width:max-content;margin-top:23px;border-radius:999px;background:#F3F6F9;padding:5px 9px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6C8093}
+.workflow-card{min-height:220px;border:1px solid #E1E8EF;border-radius:18px;background:#fff;padding:22px}
+.workspace-preview{overflow:hidden;border:1px solid #DCE5ED;border-radius:22px;background:white;box-shadow:0 30px 80px -48px #173B5C70}
+input,textarea,select{accent-color:#1162AC}
+input:focus,textarea:focus,select:focus{outline:2px solid #1162AC22;outline-offset:1px}
+button:focus-visible,a:focus-visible{outline:3px solid #F04F2480;outline-offset:3px}
+@media(max-width:640px){.feature-card,.workflow-card{min-height:unset}.section-title{font-size:2rem}}
