@@ -15,7 +15,7 @@ const principles=[
 ];
 export default function Home(){return <>
 <section aria-label="Hero Cumlaude AI" className="relative isolate min-h-[680px] overflow-hidden bg-[#F5F8FC] md:min-h-[740px]">
-  <img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3MC5thYjczz08D5lX2w1KxOpSBV/17b1ab86-c6cd-4209-88dd-5b7d8d7d0b32.webp" alt="Mahasiswa, peneliti, dan dosen dalam suasana kerja akademik" className="absolute inset-0 z-0 h-full w-full object-cover object-center max-md:object-[60%_center]"/>
+  <img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3MC5thYjczz08D5lX2w1KxOpSBV/17b1ab86-c6cd-4209-88dd-5b7d8d7d0b32.webp" alt="Mahasiswa, peneliti, dan dosen dalam suasana kerja akademik" className="absolute inset-0 z-0 h-full w-full object-contain object-right"/>
   <div className="absolute inset-0 z-10 bg-gradient-to-r from-[#F5F8FC]/95 via-[#F5F8FC]/75 to-transparent md:from-[#F5F8FC]/85 md:via-[#F5F8FC]/35 md:to-transparent"/>
   <div className="relative z-20 mx-auto flex min-h-[680px] max-w-7xl items-center px-5 py-20 md:min-h-[740px] md:py-24">
     <div className="w-full max-w-[570px]">
