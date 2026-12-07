@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, FileSearch, ListChecks, Plus, RefreshCw, CheckCircle2 } from "lucide-react";
 import type { AcademicProject, ProjectDocument } from "@/lib/projects";
 import type { LiteratureSource, ResearchBrief } from "@/lib/research-context";
+import { readEvidenceClaims } from "@/lib/evidence-matrix";
+import { searchPdfEvidence, formatEvidenceContext } from "@/lib/pdf-library";
 import { readManuscriptAudits, writeManuscriptAudits, readRevisionTasks, writeRevisionTasks, type AuditDimension, type AuditFinding, type AuditSeverity, type ManuscriptAudit, type RevisionTask, type RevisionTaskStatus } from "@/lib/manuscript-audit";
 
 const dimensions: { id: AuditDimension; title: string; description: string }[] = [
@@ -51,6 +53,16 @@ export function ManuscriptAuditWorkspace({ projectId, project, documents, brief,
         return `## ${doc.title}\n${content.replace(/<[^>]+>/g," ").slice(0,6500)}`;
       }).filter(item=>item.trim().length>3).join("\n\n").slice(0,18000);
       if(!manuscript.trim()) throw new Error("Belum ada isi naskah pada bagian yang dipilih. Isi dokumen disimpan di browser ini.");
+      const claims=readEvidenceClaims(projectId);
+      const evidencePages=await Promise.all(claims.slice(0,12).map(claim=>searchPdfEvidence(projectId,claim.claim,2)));
+      const uniqueEvidence=[...new Map(evidencePages.flat().map(hit=>[hit.fileName+":"+hit.pageNumber,hit])).values()].slice(0,16);
+      const claimContext=claims.slice(0,20).map((claim,index)=>[
+        `Claim ${index+1}: ${claim.claim}`,
+        `Bagian: ${claim.section||"Tidak ditentukan"}`,
+        `Status menurut penulis: ${claim.status}`,
+        `Tautan: ${claim.fileName?claim.fileName+" | PDF hlm. "+claim.pageNumber:"Belum ditautkan"}`,
+        `Catatan bukti: ${claim.evidenceNote||"Tidak ada"}`
+      ].join("\\n")).join("\\n\\n");
       const response=await fetch("/api/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
         mode:"Manuscript Audit",
         project:{title:project.title,type:project.type,field:project.field,institution:project.institution,researchQuestion:project.researchQuestion,academicLevel:project.academicLevel,guidelineRaw:project.guidelineRaw,structureSource:project.structureSource},
@@ -134,5 +146,6 @@ export function ManuscriptAuditWorkspace({ projectId, project, documents, brief,
 function CheckpointLink({projectId,task,onLink}:{projectId:string;task:RevisionTask;onLink:(id:string)=>void}) {
  const [options,setOptions]=useState<Array<{id:string;version:number;summary:string;createdAt:string;wordCount:number}>>([]);
  useEffect(()=>{try{const raw=localStorage.getItem(`cumlaude.revisions.${projectId}.${task.documentId}`);setOptions(raw?JSON.parse(raw):[]);}catch{setOptions([]);}},[projectId,task.documentId]);
- return <div className="mt-2 flex flex-wrap items-center gap-2"><select defaultValue="" onChange={e=>e.target.value&&onLink(e.target.value)} className="min-w-0 rounded-lg border border-slate-200 px-2 py-2 text-[9px]"><option value="">Tautkan checkpoint versi…</option>{options.map(o=><option key={o.id} value={o.id}>v{o.version} · {o.summary} · {new Date(o.createdAt).toLocaleDateString("id-ID")}</option>)}</select>{task.linkedRevision&&<span className="text-[9px] text-emerald-700"><CheckCircle2 size={11} className="mr-1 inline"/>Checkpoint v{task.linkedRevision.version} tertaut</span>}</div>;
+ return <div className="mt-2 flex flex-wrap items-center gap-2"><select defaultValue="" onChange={e=>e.target.value&&onLink(e.target.value)} className="min-w-0 rounded-lg border border-slate-200 px-2 py-2 text-[9px]"><option value="">Tautkan checkpoint versi…</option>{options.map(o=><option key={o.id} value={o.id}>v{o.version} · {o.summary} · {new Date(o.createdAt).toLocaleDateString("id-ID")}</option>)}</select>{task.linkedRevision&&<><span className="text-[9px] text-emerald-700"><CheckCircle2 size={11} className="mr-1 inline"/>Checkpoint v{task.linkedRevision.version} tertaut</span><button type="button" onClick={()=>{const saved=options.find(o=>o.id===task.linkedRevision?.id);if(!saved?.plainText){setComparison({before:"Snapshot tidak tersedia di browser ini.",after:""});return;}const raw=localStorage.getItem(`cumlaude.document.${projectId}.${task.documentId}`)||"";const after=raw.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();setComparison({before:saved.plainText,after});}} className="rounded-lg border border-slate-200 px-2.5 py-2 text-[9px] font-semibold text-[#1162AC]">Bandingkan checkpoint & draft kini</button></>}</div>;
+ {comparison&&<div className="mt-3 grid gap-2 md:grid-cols-2"><div className="rounded-lg bg-slate-50 p-3"><p className="mb-2 text-[9px] font-semibold text-slate-500">SEBELUM · CHECKPOINT</p><pre className="max-h-56 overflow-auto whitespace-pre-wrap text-[9px] leading-4 text-slate-600">{comparison.before}</pre></div><div className="rounded-lg bg-blue-50/60 p-3"><p className="mb-2 text-[9px] font-semibold text-blue-700">SEKARANG · DRAFT LOKAL</p><pre className="max-h-56 overflow-auto whitespace-pre-wrap text-[9px] leading-4 text-slate-600">{comparison.after||"Belum ada teks draft saat ini."}</pre></div><button type="button" onClick={()=>setComparison(null)} className="text-left text-[9px] font-semibold text-slate-400">Tutup perbandingan</button></div>}
 }
