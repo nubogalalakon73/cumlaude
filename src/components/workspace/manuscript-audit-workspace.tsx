@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, FileSearch, ListChecks, Plus, RefreshCw, Save, ShieldAlert, CheckCircle2, Clock3 } from "lucide-react";
+import { ClipboardList, FileSearch, ListChecks, Plus, RefreshCw, CheckCircle2 } from "lucide-react";
 import type { AcademicProject, ProjectDocument } from "@/lib/projects";
 import type { LiteratureSource, ResearchBrief } from "@/lib/research-context";
 import { readManuscriptAudits, writeManuscriptAudits, readRevisionTasks, writeRevisionTasks, type AuditDimension, type AuditFinding, type AuditSeverity, type ManuscriptAudit, type RevisionTask, type RevisionTaskStatus } from "@/lib/manuscript-audit";
@@ -65,7 +65,7 @@ export function ManuscriptAuditWorkspace({ projectId, project, documents, brief,
       let parsed:{summary?:string;findings?:Array<Partial<AuditFinding>>};
       try { const clean=raw.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,""); parsed=JSON.parse(clean); }
       catch { parsed={summary:"Respons AI tidak mengikuti format terstruktur. Laporan mentah tetap disimpan untuk ditinjau.",findings:[]}; }
-      const findings:AuditFinding[]=(Array.isArray(parsed.findings)?parsed.findings:[]).map((item,index)=>({
+      const findings:AuditFinding[]=(Array.isArray(parsed.findings)?parsed.findings:[]).map((item)=>({
         id:crypto.randomUUID(),dimension:dimensions.some(d=>d.id===item.dimension)?item.dimension as AuditDimension:"question",
         criterion:String(item.criterion||"Kriteria belum ditentukan").slice(0,240),
         severity:(["critical","major","minor","observation"].includes(String(item.severity))?item.severity:"observation") as AuditSeverity,
