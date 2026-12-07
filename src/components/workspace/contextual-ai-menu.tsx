@@ -14,6 +14,8 @@ type Props = {
   projectId: string;
   selectedText: string;
   selectedRange: { from: number; to: number } | null;
+  paragraphText: string;
+  paragraphRange: { from: number; to: number } | null;
 };
 
 const actions = [
@@ -25,7 +27,7 @@ const actions = [
   "Tambahkan ringkasan",
 ];
 
-export function ContextualAiMenu({ editor, project, document, projectId, selectedText, selectedRange }: Props) {
+export function ContextualAiMenu({ editor, project, document, projectId, selectedText, selectedRange, paragraphText, paragraphRange }: Props) {
   const [open, setOpen] = useState(false);
   const [tone, setTone] = useState("Akademik");
   const [language, setLanguage] = useState("Indonesia");
@@ -34,6 +36,9 @@ export function ContextualAiMenu({ editor, project, document, projectId, selecte
   const [activeAction, setActiveAction] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [humanizeResult, setHumanizeResult] = useState("");
+  const [humanizeError, setHumanizeError] = useState("");
+  const [humanizeLoading, setHumanizeLoading] = useState(false);
   const sources = readLiterature(projectId);
 
   async function run(action: string, targetLanguage = language) {
@@ -77,6 +82,38 @@ export function ContextualAiMenu({ editor, project, document, projectId, selecte
     }
   }
 
+  async function humanizeParagraph() {
+    if (!paragraphText.trim() || !editor || !paragraphRange || humanizeLoading) return;
+    setHumanizeLoading(true);
+    setHumanizeError("");
+    setHumanizeResult("");
+    try {
+      const response = await fetch("/api/copilot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "Humanize",
+          project: { title: project.title, type: project.type, field: project.field, researchQuestion: project.researchQuestion, academicLevel: project.academicLevel },
+          document: { title: document.title, content: paragraphText },
+          instruction: "Humanize paragraf ini. Pertahankan makna, argumen, tingkat kepastian, istilah teknis, nama, angka, dan sitasi. Jangan menambahkan fakta, data, contoh, atau referensi. Keluarkan hanya satu paragraf hasil revisi."
+        }),
+      });
+      const data = await response.json() as { answer?: string; error?: string };
+      if (!response.ok) throw new Error(data.error || "Humanize gagal diproses.");
+      setHumanizeResult((data.answer || "").trim());
+    } catch (cause) {
+      setHumanizeError(cause instanceof Error ? cause.message : "Terjadi kesalahan saat memproses paragraf.");
+    } finally {
+      setHumanizeLoading(false);
+    }
+  }
+
+  function acceptHumanizedParagraph() {
+    if (!editor || !paragraphRange || !humanizeResult.trim()) return;
+    editor.chain().focus().insertContentAt(paragraphRange, humanizeResult.trim()).run();
+    setHumanizeResult("");
+  }
+
   function accept() {
     if (!editor || !selectedRange || !result.trim()) return;
     const accepted = window.confirm("Ganti teks yang dipilih dengan hasil AI? Teks asli tetap tersedia melalui riwayat versi.");
@@ -97,7 +134,8 @@ export function ContextualAiMenu({ editor, project, document, projectId, selecte
   return (
     <div className="sticky top-[58px] z-20 mb-3 rounded-xl border border-[#D8E2EC] bg-white p-2.5 shadow-lg">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 max-w-[120px] truncate text-[10px] font-semibold text-slate-400" title={selectedText}>Teks dipilih</span>
+        {paragraphText && <button type="button" title="Perbaiki alur dan kealamian paragraf tanpa mengubah substansi" onClick={humanizeParagraph} disabled={humanizeLoading} className="inline-flex items-center gap-1 rounded-lg bg-[#EAF2FA] px-2.5 py-1.5 text-[10px] font-semibold text-[#1162AC] hover:bg-[#DCEBFA] disabled:opacity-50"><WandSparkles size={12}/>{humanizeLoading ? "Memproses..." : "Humanize paragraf"}</button>}
+        <span className="mr-1 max-w-[120px] truncate text-[10px] font-semibold text-slate-400" title={selectedText || paragraphText}>{selectedText ? "Teks dipilih" : "Paragraf aktif"}</span>
         <button type="button" onClick={() => run("Parafrase")} className="rounded-lg bg-[#F2F6FA] px-2.5 py-1.5 text-[10px] font-medium text-[#315B7E] hover:bg-[#E7F0F8]">Parafrase</button>
         <button type="button" onClick={() => run("Perluas")} className="rounded-lg bg-[#F2F6FA] px-2.5 py-1.5 text-[10px] font-medium text-[#315B7E] hover:bg-[#E7F0F8]">Perluas</button>
         <button type="button" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1 rounded-lg bg-[#1162AC] px-2.5 py-1.5 text-[10px] font-semibold text-white"><WandSparkles size={12} /> AI</button>
@@ -121,6 +159,13 @@ export function ContextualAiMenu({ editor, project, document, projectId, selecte
         <div className="grid grid-cols-2 content-start gap-1.5">{actions.map((action) => <button key={action} type="button" onClick={() => run(action)} disabled={loading} className="rounded-lg border border-[#E5EAF0] px-2.5 py-2 text-left text-[10px] text-slate-600 hover:border-[#B7CADD] hover:bg-slate-50 disabled:opacity-50">{action}</button>)}</div>
       </div>}
 
+      {(humanizeError || humanizeResult || humanizeLoading) && <div className="mt-3 rounded-xl border border-[#BFD2E3] bg-[#F5F9FD] p-3">
+        <div className="flex items-center justify-between"><p className="text-[9px] font-semibold uppercase tracking-wide text-[#47749B]">Pratinjau Humanize · satu paragraf</p><button type="button" onClick={() => { setHumanizeResult(""); setHumanizeError(""); }} className="text-[9px] text-slate-400 hover:text-slate-700">Tutup</button></div>
+        {humanizeLoading && <p className="mt-2 text-[10px] text-[#47749B]">Sedang menyunting paragraf...</p>}
+        {humanizeError && <p role="alert" className="mt-2 text-[10px] text-rose-600">{humanizeError}</p>}
+        {humanizeResult && <><p className="mt-2 whitespace-pre-wrap text-[11px] leading-5 text-slate-700">{humanizeResult}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={acceptHumanizedParagraph} className="rounded-lg bg-[#1162AC] px-3 py-2 text-[10px] font-semibold text-white">Terima perubahan</button><button type="button" onClick={humanizeParagraph} disabled={humanizeLoading} className="rounded-lg border border-[#BFD2E3] px-3 py-2 text-[10px] text-[#315B7E]">Coba lagi</button><button type="button" onClick={() => setHumanizeResult("")} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] text-slate-500">Abaikan</button></div></>}
+        <p className="mt-2 text-[9px] leading-4 text-slate-400">Periksa istilah, sitasi, dan ketepatan makna sebelum menerima. Naskah asli tidak diganti otomatis.</p>
+      </div>}
       {(error || result || loading) && <div className="mt-3 rounded-lg border border-[#E5EAF0] bg-[#F8FAFC] p-3">
         {loading && <p className="text-[10px] text-[#47749B]">AI sedang memproses teks terpilih...</p>}
         {error && <p role="alert" className="text-[10px] text-rose-600">{error}</p>}
