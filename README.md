@@ -219,6 +219,15 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 - The structured report is advisory. Missing manuscript sections are marked as not assessable rather than automatically treated as errors. The system does not award a quality score or issue an academic verdict.
 - Before running an audit, manuscript text and project context are sent to the configured AI provider through the server endpoint. Do not submit sensitive personal or research data without an appropriate privacy and access-control policy.
 
+## M8 · Humanize Engine
+
+- Adds a paragraph-level Humanize action to the Writing Studio contextual toolbar. The action is available when the editor cursor is inside a non-empty paragraph; it processes only that paragraph, not the whole document.
+- Humanize improves natural flow, clarity, and sentence variation while preserving the author's meaning, argument, certainty level, technical terms, names, numbers, quotations, citations, and source attribution.
+- The request uses the existing server-side `/api/copilot` endpoint and the configured AI provider. Only the active paragraph and minimal project/document metadata are sent for this action; the full manuscript and Literature Library are not included.
+- The result appears in a preview. The author can accept, retry, or ignore it. The original paragraph is not replaced until the author accepts the revision.
+- Humanize is an academic language-editing aid, not a tool to evade AI detectors or disguise AI use. Authors must review terminology, citations, and meaning before accepting.
+- API availability depends on `OPENAI_API_KEY` and `OPENAI_MODEL`. Provider usage may incur costs. Existing endpoint rate limiting is basic and in-memory, not production-grade.
+
 ## M7 · Revision Intelligence & Progress Tracker
 
 - Findings from M6 can be converted manually into revision tasks. Authors can refine the task title, description, and associated manuscript section.
