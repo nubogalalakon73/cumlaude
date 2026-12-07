@@ -20,13 +20,13 @@ export default function LoginPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Tidak dapat mengirim tautan masuk."); }
     finally { setBusy(false); }
   }
-  return <main className="min-h-screen bg-[#F7F9FC] px-5 py-10 text-[#172B3F]">
+  return <main className="min-h-screen bg-[#F7F9FC] px-5 py-7 text-[#172B3F]">
     <div className="mx-auto max-w-md">
       <Link href="/" className="inline-flex items-center gap-2 text-xs font-medium text-slate-500"><ArrowLeft size={14}/> Kembali ke Cumlaude</Link>
-      <section className="mt-12 rounded-2xl border border-[#E1E8EF] bg-white p-7 shadow-sm">
+      <section className="mt-7 rounded-[26px] border border-[#DDE7F0] bg-gradient-to-br from-white to-[#F4F8FB] p-7 shadow-[0_24px_70px_-42px_#173B5C70]">
         <div className="grid h-12 w-12 place-items-center rounded-xl bg-[#EDF4FA] text-[#1162AC]"><ShieldCheck size={23}/></div>
         <p className="mt-6 text-[10px] font-bold uppercase tracking-[.15em] text-[#47749B]">Cumlaude · Secure Workspace</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Masuk ke ruang akademik</h1>
+        <h1 className="mt-2 text-[22px] font-semibold tracking-tight">Masuk ke ruang akademik</h1>
         <p className="mt-2 text-xs leading-6 text-slate-500">Gunakan tautan sekali pakai yang dikirim ke email. Tidak perlu membuat atau mengingat kata sandi.</p>
         {!isSupabaseConfigured() && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] leading-5 text-amber-900">Autentikasi belum aktif. Administrator perlu mengisi konfigurasi Supabase dan menjalankan skema database terlebih dahulu.</div>}
         <form onSubmit={sendLink} className="mt-6 space-y-3">
