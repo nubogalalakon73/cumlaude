@@ -172,9 +172,19 @@ Konten contoh tidak mewakili testimoni, statistik, afiliasi, atau publikasi nyat
 - Project-level review workspace for supervisor comments, revision requests, author responses, and review status tracking.
 - Notes are anchored to a project document and an optional manually entered location marker (paragraph, table, subsection, etc.).
 - Review Pack export/import uses a versioned JSON format to exchange review notes manually between devices or collaborators. Import merges by note ID.
+- Review items can link to a checkpoint from the matching document's Version History and preview the saved text snapshot from the review workspace.
 - The author remains responsible for editing the manuscript; review notes do not silently alter document content.
 - Current storage is browser-local. Role selection is a workflow label, not authentication. There is no real-time sync, remote identity, notification, or multi-user access control yet.
 
+
+## M5.3 · Review-to-Revision Workflow
+
+- Each review item can link to a saved checkpoint from the corresponding document's local Version History.
+- The review workspace can preview the linked text snapshot, showing which saved manuscript state is associated with a supervisor comment or revision request.
+- The checkpoint link stores the snapshot ID, version number, label, timestamp, and word count. The source snapshot remains in the browser's local storage.
+- Review Pack JSON carries checkpoint reference metadata but does not bundle manuscript snapshots. Cross-device imports therefore retain the reference but cannot preview a snapshot unless that snapshot exists in the receiving browser.
+- The workflow is traceability, not automatic document editing: authors still make changes in Writing Studio and create a checkpoint before linking it to a review item.
+- Role labels remain local workflow metadata, not authenticated identities. This feature does not activate cloud collaboration or M5.2 backend services.
 
 ## M5.2 · Cloud Collaboration Foundation
 
