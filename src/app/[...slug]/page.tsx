@@ -110,5 +110,5 @@ export default async function RoutePage({ params }: { params: Promise<{ slug: st
         <Link href="/" className="rounded-full border border-[#CBD8E4] bg-white px-6 py-3.5 text-[12px] font-semibold text-[#18334D]">Kembali ke beranda</Link>
       </div>
     </div>
-  </div>;
+  </div></div>;
 }
