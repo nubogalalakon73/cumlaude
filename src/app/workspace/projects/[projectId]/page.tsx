@@ -18,6 +18,7 @@ import { parseRis, parseBibTeX } from "@/lib/citation-import";
 import { EvidenceMatrix } from "@/components/workspace/evidence-matrix";
 import { ReviewWorkspace } from "@/components/workspace/review-workspace";
 import { CloudCollaboration } from "@/components/workspace/cloud-collaboration";
+import { ManuscriptAuditWorkspace } from "@/components/workspace/manuscript-audit-workspace";
 
 export default function ProjectDetailPage() {
   const params = useParams<{ projectId: string }>();
@@ -423,6 +424,7 @@ export default function ProjectDetailPage() {
       <p className="mt-3 text-[9px] leading-4 text-slate-400">Indeks ini menggunakan pencocokan istilah sederhana, bukan pemahaman semantik. PDF pindai yang memerlukan OCR belum dapat ditelusuri sampai teksnya tersedia.</p>
     </section>
 
+    <ManuscriptAuditWorkspace projectId={params.projectId} project={project} documents={orderedDocuments} brief={brief} sources={sources} />
     <EvidenceMatrix projectId={params.projectId} hits={evidenceHits} />
     <ReviewWorkspace projectId={params.projectId} projectTitle={project.title} author={project.author} supervisor={project.supervisor} documents={orderedDocuments} />
     <CloudCollaboration projectId={params.projectId} projectTitle={project.title} documents={orderedDocuments} />
