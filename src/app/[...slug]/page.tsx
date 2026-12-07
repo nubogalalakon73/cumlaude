@@ -97,13 +97,13 @@ export default async function RoutePage({ params }: { params: Promise<{ slug: st
     points: ["Ringkasan perubahan", "Dampak terhadap alur penggunaan", "Catatan kompatibilitas jika diperlukan"]
   };
 
-  return <div className="relative isolate overflow-hidden bg-[#F6F9FC]"><div className="absolute -right-24 -top-28 h-96 w-96 rounded-full border border-[#DCE6EF]"/><div className="relative mx-auto max-w-7xl px-5 py-20 md:py-28">
+  return <div className="relative isolate overflow-hidden bg-[#F6F9FC]"><div className="absolute -right-24 -top-28 h-96 w-96 rounded-full border border-[#DCE6EF]"/><div className="relative mx-auto max-w-7xl px-5 py-14 md:py-20">
     <div className="max-w-3xl">
       <p className="text-[10px] font-extrabold tracking-[.2em] text-[#1162AC]">{content.eyebrow}</p>
-      <h1 className="mt-6 max-w-4xl text-[clamp(2.35rem,5vw,4.6rem)] font-semibold leading-[1.06] tracking-[-.055em] text-[#102F50]">{content.title}</h1>
-      <p className="mt-7 max-w-2xl text-[15px] leading-8 text-slate-600">{content.description}</p>
-      <div className="mt-14 grid gap-4 md:grid-cols-3">
-        {content.points.map((point, index) => <div key={point} className="min-h-[180px] rounded-2xl border border-[#E1E8EF] bg-white p-6 shadow-[0_16px_42px_-36px_#173B5C70]"><span className="text-[10px] font-extrabold tracking-[.16em] text-[#F04F24]">0{index + 1}</span><p className="mt-5 text-[14px] font-semibold leading-6 text-[#18334D]">{point}</p></div>)}
+      <h1 className="mt-4 max-w-4xl text-[clamp(2.1rem,4.4vw,4rem)] font-semibold leading-[1.06] tracking-[-.055em] text-[#102F50]">{content.title}</h1>
+      <p className="mt-5 max-w-2xl text-[14px] leading-8 text-slate-600">{content.description}</p>
+      <div className="mt-10 grid gap-4 md:grid-cols-3">
+        {content.points.map((point, index) => <div key={point} className="min-h-[165px] rounded-2xl border border-[#DCE6EF] bg-gradient-to-br from-white via-white to-[#F1F6FA] p-6 shadow-[0_18px_46px_-34px_#173B5C70] transition hover:-translate-y-1 hover:border-[#B7CDDF] hover:shadow-[0_24px_50px_-34px_#173B5C80]"><span className="text-[10px] font-extrabold tracking-[.16em] text-[#F04F24]">0{index + 1}</span><p className="mt-5 text-[14px] font-semibold leading-6 text-[#18334D]">{point}</p></div>)}
       </div>
       <div className="mt-12 flex flex-wrap gap-3">
         <Link href="/workspace" className="rounded-full bg-[#F04F24] px-6 py-3.5 text-[12px] font-semibold text-white">Coba Sekarang ↗</Link>
